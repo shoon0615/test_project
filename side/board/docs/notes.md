@@ -13,11 +13,20 @@
     - [자주 쓰는 용어와 패턴](#자주-쓰는-용어와-패턴)
   - [Next.js](#nextjs)
   - [json-server](#json-server)
+  - [React Hook Form과 Zod](#react-hook-form과-zod)
 - [다음 계획](#다음-계획)
 
 ---
 
 ## 버전별 작업 기록
+
+### 2026-11-27 · 버전 6.1 · React Hook Form과 Zod
+
+**요약** · 글쓰기·수정 폼의 입력값, 오류, 제출 상태를 React Hook Form에서 관리합니다. 폼과 API는 같은 Zod 스키마를 씁니다.
+
+**이유** · 제목과 본문 옆에서 입력 오류를 바로 볼 수 있고, 클라이언트와 서버에서 길이 규칙을 한곳에서 관리할 수 있습니다.
+
+**확인 방법** · 빈 값으로 저장을 눌러 필드별 메시지를 확인합니다. `npm test`에서는 API가 잘못된 타입과 길이를 거부하고, 유효한 입력의 앞뒤 공백을 제거해 저장하는지 확인합니다.
 
 ### 2026-11-27 · 버전 5 · json-server 연결
 
@@ -257,6 +266,25 @@ function PostDetail() {
 | `PATCH /posts/{id}` | 제목과 본문만 바꾸고 기존 ID와 작성일은 유지합니다. 브라우저는 기존대로 Next.js에 `PUT /api/posts/{id}`를 보냅니다. |
 
 **실습** · 두 서버를 실행해 글을 저장한 뒤 `db.json`에서 글을 찾아보세요. 두 서버를 종료했다가 다시 켜고 같은 상세 주소를 열면 같은 글을 확인할 수 있습니다.
+
+---
+
+### React Hook Form과 Zod
+
+**정의** · React Hook Form은 폼의 입력과 제출 상태를 관리하는 React 라이브러리입니다. Zod는 실행 중에 값의 타입과 조건을 검사하는 라이브러리입니다.
+
+> 제목·본문 입력 → `handleSubmit` → `zodResolver`로 검증 → 오류 표시 또는 API 요청 → 서버에서 `safeParse`로 검증 → 저장
+
+| 코드 | 게시판에서 하는 일 |
+| --- | --- |
+| `register('title')` | 제목 입력란을 폼에 연결합니다. |
+| `defaultValues` | 글쓰기에서는 빈 값, 수정에서는 기존 글을 초기값으로 설정합니다. |
+| `formState.errors` | 필드 아래에 입력 오류를 표시합니다. |
+| `formState.isSubmitting` | 요청이 끝날 때까지 저장 버튼을 비활성화합니다. |
+| `setError('root.server', ...)` | API 저장 오류를 폼에 표시합니다. 입력값은 유지되어 다시 제출할 수 있습니다. |
+| `trim().min(1).max(...)` | 앞뒤 공백을 제거하고 제목은 1~100자, 본문은 1~5,000자인지 검사합니다. |
+
+**실습** · 글쓰기에서 제목에 공백만 입력하고 저장을 누른 뒤 제목 옆의 메시지를 확인하세요. 제목과 본문을 입력해 저장한 후 수정 폼을 열면 저장된 값이 `defaultValues`로 채워집니다. [React Hook Form 공식 문서](https://react-hook-form.com/docs/useform), [Zod 공식 문서](https://zod.dev/)
 
 ---
 

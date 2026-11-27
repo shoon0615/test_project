@@ -1,4 +1,4 @@
-import type { PostInput } from '@/post'
+import { postInputSchema, type PostInput } from '@/post'
 
 type InputError = { status: number; error: string }
 const maxBodySize = 64 * 1024
@@ -36,11 +36,9 @@ export async function readPostInput(request: Request): Promise<PostInput | Input
     return { status: 400, error: 'JSON 형식을 확인해 주세요.' }
   }
 
-  const fields = typeof input === 'object' && input !== null ? input : {}
-  const title = 'title' in fields && typeof fields.title === 'string' ? fields.title.trim() : ''
-  const content = 'content' in fields && typeof fields.content === 'string' ? fields.content.trim() : ''
-  if (!title || title.length > 100 || !content || content.length > 5000) {
+  const result = postInputSchema.safeParse(input)
+  if (!result.success) {
     return { status: 400, error: '제목은 1~100자, 본문은 1~5,000자로 입력해 주세요.' }
   }
-  return { title, content }
+  return result.data
 }

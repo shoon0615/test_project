@@ -60,13 +60,17 @@ test('Next.js 게시판 화면과 게시글 CRUD', { timeout: 20_000 }, async (t
   })
   assert.deepEqual(await (await fetch(api)).json(), [])
   assert.equal((await write(api, 'POST', { title: ' ', content: '본문' })).status, 400)
+  assert.equal((await write(api, 'POST', { title: 123, content: '본문' })).status, 400)
+  assert.equal((await write(api, 'POST', { title: '제목', content: '글'.repeat(5001) })).status, 400)
   assert.equal((await fetch(api, { method: 'POST', body: '{' })).status, 400)
 
-  const created = await write(api, 'POST', { title: ' 첫 글 ', content: '본문' })
+  const created = await write(api, 'POST', { title: ' 첫 글 ', content: ' 본문 ' })
   assert.equal(created.status, 201)
   const post = await created.json()
   assert.equal(post.title, '첫 글')
+  assert.equal(post.content, '본문')
   const detail = api + '/' + post.id
+  assert.equal((await write(detail, 'PUT', { title: '글'.repeat(101), content: '본문' })).status, 400)
   assert.deepEqual(await (await fetch(detail)).json(), post)
   const pageUrl = address + '/posts/' + post.id
   const postPage = await fetch(pageUrl)
