@@ -3,3 +3,6 @@ dist/
 .next/
 next-env.d.ts
 *.tsbuildinfo
+
+# bkit-codex
+.bkit-codex/
