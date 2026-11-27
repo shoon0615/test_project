@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { Post, PostInput } from '@/post'
+import type { Member } from '@/server/auth'
 
 async function requestPosts(path: string, options?: RequestInit): Promise<Response> {
   const baseUrl = (process.env.JSON_SERVER_URL ?? 'http://127.0.0.1:3001').replace(/\/+$/, '')
@@ -55,8 +56,14 @@ export async function findPost(id: string): Promise<Post | undefined> {
   return response?.json()
 }
 
-export async function createPost(input: PostInput): Promise<Post> {
-  const post = { id: randomUUID(), ...input, createdAt: new Date().toISOString() }
+export async function createPost(input: PostInput, author: Member): Promise<Post> {
+  const post = {
+    id: randomUUID(),
+    ...input,
+    createdAt: new Date().toISOString(),
+    authorId: author.id,
+    authorName: author.displayName,
+  }
   const response = await requestPosts('', jsonBody('POST', post))
   requireSuccess(response)
   return response.json()

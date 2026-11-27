@@ -1,4 +1,5 @@
 import { postJson, readPostInput } from '@/server/post-http'
+import { requirePostMember } from '@/server/post-access'
 import { createPost, listPostPage, listPosts } from '@/server/posts'
 
 export async function GET(request: Request) {
@@ -10,9 +11,12 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const member = await requirePostMember(request)
+  if (member instanceof Response) return member
+
   const input = await readPostInput(request)
   if ('error' in input) return postJson({ error: input.error }, input.status)
 
-  const post = await createPost(input)
+  const post = await createPost(input, member)
   return postJson(post, 201, { Location: '/api/posts/' + post.id })
 }

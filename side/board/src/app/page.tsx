@@ -2,10 +2,12 @@ import Link from 'next/link'
 import { Search } from 'lucide-react'
 import { PostPagination } from '@/components/PostPagination'
 import { PostWriter } from '@/components/PostWriter'
+import { SignOutButton } from '@/components/SignOutButton'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { formatPostDate } from '@/server/post-date'
+import { currentMember } from '@/server/auth'
 import { listPostPage } from '@/server/posts'
 
 export const dynamic = 'force-dynamic'
@@ -19,13 +21,29 @@ function first(value: string | string[] | undefined) {
 export default async function BoardPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const { q, page: pageParam } = await searchParams
   const query = first(q)?.trim() ?? ''
-  const { posts, page, totalPosts, totalPages } = await listPostPage(query, first(pageParam))
+  const [{ posts, page, totalPosts, totalPages }, member] = await Promise.all([
+    listPostPage(query, first(pageParam)),
+    currentMember(),
+  ])
 
   return (
     <main>
-      <header className="flex items-center justify-between gap-3">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <h1>게시판</h1>
-        <PostWriter />
+        <div className="flex flex-wrap items-center gap-2">
+          {member ? (
+            <>
+              <span className="text-sm text-muted-foreground">{member.displayName}님</span>
+              <SignOutButton />
+              <PostWriter />
+            </>
+          ) : (
+            <>
+              <Button asChild variant="outline"><Link href="/login">로그인</Link></Button>
+              <Button asChild><Link href="/signup">회원가입</Link></Button>
+            </>
+          )}
+        </div>
       </header>
       <form action="/" method="get" role="search" className="mt-5 rounded-lg border border-border bg-accent/35 p-3 sm:p-4">
         <Label htmlFor="post-search">제목 검색</Label>
@@ -44,7 +62,10 @@ export default async function BoardPage({ searchParams }: { searchParams: Promis
         {posts.map((post) => (
           <li key={post.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-border px-4 py-3 last:border-b-0">
             <Link className="min-w-0 wrap-anywhere font-medium hover:underline" href={`/posts/${post.id}`} prefetch={false}>{post.title}</Link>
-            <time className="text-sm text-muted-foreground" dateTime={post.createdAt}>{formatPostDate(post.createdAt)}</time>
+            <span className="flex flex-wrap gap-x-2 text-sm text-muted-foreground">
+              <span>{post.authorName ?? '작성자 미지정'}</span>
+              <time dateTime={post.createdAt}>{formatPostDate(post.createdAt)}</time>
+            </span>
           </li>
         ))}
       </ul>

@@ -1,6 +1,6 @@
 # 게시판
 
-회원 없이 글을 쓰고, 읽고, 수정하고, 삭제하는 사용자용(FO) 게시판입니다.
+누구나 글을 읽을 수 있고, 회원은 글을 쓰고 자기 글을 수정·삭제할 수 있는 사용자용(FO) 게시판입니다.
 
 ## 목차
 
@@ -24,6 +24,7 @@
 - **Package Manager** · npm
 - **API** · Next.js Route Handler, JSON
 - **Storage** · json-server 0.17.4와 `db.json`
+- **회원·세션** · 로컬 서버 전용 `.board-auth/`, Node.js scrypt, HTTP-only 쿠키
 
 json-server는 개발용 REST API를 제공하며 게시글을 `db.json`에 저장합니다. 같은 파일을 유지하면 서버를 재시작해도 글이 남습니다.
 
@@ -69,7 +70,8 @@ side/board/
 | v5 · json-server | Next.js 16 App Router, React 19, TypeScript, CSS | Next.js Route Handler, json-server | `db.json` |
 | v6.1 · 폼 검증 | Next.js 16 App Router, React Hook Form, Zod | Next.js Route Handler, Zod, json-server | `db.json` |
 | v6.2 · 공통 UI | shadcn/ui, Tailwind CSS, React Hook Form, Zod | Next.js Route Handler, Zod, json-server | `db.json` |
-| v6.3 · 검색·페이징 (현재) | 제목 검색, 게시글 페이지 이동 | Next.js 서버 조회와 게시글 목록 API | `db.json` |
+| v6.3 · 검색·페이징 | 제목 검색, 게시글 페이지 이동 | Next.js 서버 조회와 게시글 목록 API | `db.json` |
+| v6.4 · 회원·권한 (현재) | 회원가입, 로그인, 로그아웃 | 세션 확인과 게시글 소유권 검사 | `db.json`, `.board-auth/` |
 
 ## 바로 실행
 
@@ -81,7 +83,9 @@ npm ci
 npm run dev
 ```
 
-[localhost:3000](http://localhost:3000)에서 **글쓰기 → 저장 → 상세 → 수정 → 삭제**를 눌러 보세요. 게시글 제목을 누르면 상세 주소 `/posts/{id}`로 이동합니다. `Ctrl+C`를 누르면 두 서버가 함께 종료됩니다. 글을 저장하면 `db.json`에 내용이 기록되므로 파일을 열어 확인할 수 있습니다.
+[localhost:3000](http://localhost:3000)에서 **회원가입 → 글쓰기 → 저장 → 상세 → 수정**을 눌러 보세요. 가입과 동시에 로그인됩니다. 로그아웃하거나 다른 계정으로 로그인하면 같은 글을 읽을 수 있고 작성자에게만 수정·삭제 버튼이 보입니다.
+
+글은 `db.json`에 기록됩니다. 회원 정보와 세션은 Next.js만 읽는 `.board-auth/`에 저장됩니다. 저장 위치는 서버의 `BOARD_AUTH_DIR`로 바꿀 수 있습니다. `Ctrl+C`를 누르면 두 개발 서버가 함께 종료됩니다.
 
 - **Docker 개발 컨테이너**에서는 `npm run dev -- --hostname 0.0.0.0`으로 실행합니다. 원격 VS Code에서는 **Ports** 탭에서 3000번을 전달하고 **Open in Browser**를 누릅니다.
 - **Next.js 포트**는 기본 3000이며 사용 중이면 `npm run dev -- --port 3002`로 바꿀 수 있습니다. Next.js가 호출하는 json-server 주소는 기본 `http://127.0.0.1:3001`이며, 외부에서 별도로 실행한 json-server를 사용하려면 Next.js의 서버 환경 변수 `JSON_SERVER_URL`을 지정합니다.
@@ -100,6 +104,7 @@ npm run dev
 | 2026-11-27 | `v6.1` | 1    | React Hook Form과 Zod로 글쓰기·수정 폼과 API 입력 검증 |
 | 2026-11-27 | `v6.2` | 1    | Tailwind CSS 테마와 shadcn/ui 공통 컴포넌트 적용 |
 | 2026-11-27 | `v6.3` | 1    | URL 기반 제목 검색과 5개 단위 페이징 |
+| 2026-11-27 | `v6.4` | 1    | 회원가입·로그인·로그아웃과 작성자 권한 적용 |
 
 ## 학습 로드맵
 
@@ -114,5 +119,6 @@ npm run dev
 | 7 | [v6.1 · React Hook Form과 Zod](docs/notes.md#react-hook-form과-zod) | 빈 폼을 제출해 필드별 오류를 보고, 글을 열어 수정 폼의 초기값 확인 |
 | 8 | [v6.2 · Tailwind CSS와 shadcn/ui](docs/notes.md#tailwind-css와-shadcnui) | 키보드로 글쓰기 열기·닫기와 포커스 복귀 확인 |
 | 9 | [v6.3 · 검색과 페이징](docs/notes.md#검색과-페이징) | 제목 검색 후 URL로 결과 복원 |
+| 10 | [v6.4 · 회원과 권한](docs/notes.md#회원과-권한) | 두 계정으로 같은 글을 열어 수정·삭제 권한 비교 |
 
-다음은 [회원·권한 정책](docs/notes.md#다음-계획)을 정하고 실제 인증과 게시글 소유권을 연결하는 단계입니다.
+다음은 [실제 DB·인증 인프라와 관리자 화면](docs/notes.md#다음-계획)을 검토하는 단계입니다.

@@ -10,4 +10,6 @@ export type PostInput = z.infer<typeof postInputSchema>
 export type Post = PostInput & {
   id: string
   createdAt: string
+  authorId?: string | null
+  authorName?: string | null
 }
