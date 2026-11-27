@@ -68,7 +68,8 @@ side/board/
 | v4 · Next.js | Next.js 16 App Router, React 19, TypeScript, CSS | Next.js Route Handler | 메모리 |
 | v5 · json-server | Next.js 16 App Router, React 19, TypeScript, CSS | Next.js Route Handler, json-server | `db.json` |
 | v6.1 · 폼 검증 | Next.js 16 App Router, React Hook Form, Zod | Next.js Route Handler, Zod, json-server | `db.json` |
-| v6.2 · 공통 UI (현재) | shadcn/ui, Tailwind CSS, React Hook Form, Zod | Next.js Route Handler, Zod, json-server | `db.json` |
+| v6.2 · 공통 UI | shadcn/ui, Tailwind CSS, React Hook Form, Zod | Next.js Route Handler, Zod, json-server | `db.json` |
+| v6.3 · 검색·페이징 (현재) | 제목 검색, 게시글 페이지 이동 | Next.js 서버 조회와 게시글 목록 API | `db.json` |
 
 ## 바로 실행
 
@@ -98,6 +99,7 @@ npm run dev
 | 2026-11-27 | `v5` | 1    | json-server로 게시글을 파일에 저장 |
 | 2026-11-27 | `v6.1` | 1    | React Hook Form과 Zod로 글쓰기·수정 폼과 API 입력 검증 |
 | 2026-11-27 | `v6.2` | 1    | Tailwind CSS 테마와 shadcn/ui 공통 컴포넌트 적용 |
+| 2026-11-27 | `v6.3` | 1    | URL 기반 제목 검색과 5개 단위 페이징 |
 
 ## 학습 로드맵
 
@@ -111,5 +113,6 @@ npm run dev
 | 6 | [v5 · json-server](docs/notes.md#json-server) | 글을 저장하고 두 서버를 재시작한 뒤 같은 글 확인 |
 | 7 | [v6.1 · React Hook Form과 Zod](docs/notes.md#react-hook-form과-zod) | 빈 폼을 제출해 필드별 오류를 보고, 글을 열어 수정 폼의 초기값 확인 |
 | 8 | [v6.2 · Tailwind CSS와 shadcn/ui](docs/notes.md#tailwind-css와-shadcnui) | 키보드로 글쓰기 열기·닫기와 포커스 복귀 확인 |
+| 9 | [v6.3 · 검색과 페이징](docs/notes.md#검색과-페이징) | 제목 검색 후 URL로 결과 복원 |
 
-다음 프로젝트 단계는 **검색·페이지 나누기 → 회원·권한 → 관리자 화면·API**입니다.
+다음은 [회원·권한 정책](docs/notes.md#다음-계획)을 정하고 실제 인증과 게시글 소유권을 연결하는 단계입니다.

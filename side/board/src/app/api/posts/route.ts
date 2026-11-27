@@ -1,7 +1,11 @@
 import { postJson, readPostInput } from '@/server/post-http'
-import { createPost, listPosts } from '@/server/posts'
+import { createPost, listPostPage, listPosts } from '@/server/posts'
 
-export async function GET() {
+export async function GET(request: Request) {
+  const params = new URL(request.url).searchParams
+  if (params.has('q') || params.has('page')) {
+    return postJson(await listPostPage(params.get('q') ?? '', params.get('page') ?? undefined))
+  }
   return postJson(await listPosts())
 }
 

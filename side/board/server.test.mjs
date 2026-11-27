@@ -95,4 +95,68 @@ test('Next.js 게시판 화면과 게시글 CRUD', { timeout: 20_000 }, async (t
   assert.equal((await fetch(pageUrl)).status, 404)
   assert.equal((await write(detail, 'PUT', post)).status, 404)
   assert.deepEqual(await (await fetch(api)).json(), [])
+
+  await t.test('제목 검색과 페이지 이동', async () => {
+    const fixtures = Array.from({ length: 12 }, (_, index) => ({
+      id: `search-${index + 1}`,
+      title: `React 예제 ${String(index + 1).padStart(2, '0')}`,
+      content: '본문',
+      createdAt: new Date(Date.UTC(2026, 0, index + 1)).toISOString(),
+    }))
+    // 검색어가 본문에만 있는 글과 저장 순서가 날짜와 다른 글도 넣는다.
+    for (const fixture of [...fixtures].reverse().concat({
+      id: 'body-only', title: '다른 제목', content: 'react', createdAt: '2026-01-13T00:00:00.000Z',
+    })) {
+      assert.equal((await write(storageUrl + '/posts', 'POST', fixture)).status, 201)
+    }
+
+    const query = '?q=%20rEaCt%20&page=3'
+    const pageResponse = await fetch(address + '/' + query)
+    assert.equal(pageResponse.status, 200)
+    const html = await pageResponse.text()
+    assert.match(html, /React 예제 02/)
+    assert.match(html, /React 예제 01/)
+    assert.doesNotMatch(html, /React 예제 03|다른 제목/)
+    assert.match(html, /href="\/\?q=rEaCt&amp;page=2"/)
+    assert.match(html, /aria-current="page"/)
+
+    const firstPage = await (await fetch(api + '?q=react&page=0')).json()
+    assert.deepEqual(firstPage, {
+      posts: fixtures.slice(7).reverse(), page: 1, pageSize: 5, totalPosts: 12, totalPages: 3,
+    })
+    const secondPage = await (await fetch(api + '?q=react&page=2')).json()
+    assert.deepEqual(secondPage, {
+      posts: fixtures.slice(2, 7).reverse(), page: 2, pageSize: 5, totalPosts: 12, totalPages: 3,
+    })
+    const lastPage = await (await fetch(api + '?q=react&page=999')).json()
+    assert.deepEqual(lastPage, {
+      posts: fixtures.slice(0, 2).reverse(), page: 3, pageSize: 5, totalPosts: 12, totalPages: 3,
+    })
+    assert.deepEqual(await (await fetch(api + '?q=missing')).json(), {
+      posts: [], page: 1, pageSize: 5, totalPosts: 0, totalPages: 0,
+    })
+    const emptySearch = await fetch(address + '/?q=missing')
+    assert.match(await emptySearch.text(), /검색 결과가 없습니다/)
+    assert.equal((await (await fetch(api)).json()).length, 13)
+
+    for (let index = 13; index <= 50; index += 1) {
+      assert.equal((await write(storageUrl + '/posts', 'POST', {
+        id: `search-${index}`,
+        title: `React 예제 ${index}`,
+        content: '본문',
+        createdAt: new Date(Date.UTC(2026, 0, index)).toISOString(),
+      })).status, 201)
+    }
+    const firstNav = (await (await fetch(address + '/?q=react')).text()).match(/<nav[^>]*>[\s\S]*?<\/nav>/)?.[0]
+    assert.ok(firstNav?.includes('data-slot="pagination"'))
+    assert.match(firstNav, /aria-label="첫 페이지"[^>]*disabled/)
+    assert.match(firstNav, /aria-label="마지막 페이지"[^>]*href="\/\?q=react&amp;page=10"/)
+    assert.equal((firstNav.match(/data-slot="pagination-ellipsis"/g) ?? []).length, 1)
+    assert.doesNotMatch(firstNav, /aria-label="3페이지"/)
+
+    const middle = await (await fetch(address + '/?q=react&page=5')).text()
+    assert.match(middle, /aria-current="page"[^>]*aria-label="5페이지"/)
+    assert.match(middle, /aria-label="이전 페이지"[^>]*href="\/\?q=react&amp;page=4"/)
+    assert.match(middle, /aria-label="다음 페이지"[^>]*href="\/\?q=react&amp;page=6"/)
+  })
 })

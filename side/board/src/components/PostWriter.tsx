@@ -17,9 +17,9 @@ export function PostWriter() {
       </DialogTrigger>
       {open && (
         <PostForm
-          onSave={(post) => {
+          onSave={() => {
             setOpen(false)
-            router.push(`/posts/${post.id}`)
+            router.replace('/')
             router.refresh()
           }}
         />
