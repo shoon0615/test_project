@@ -14,8 +14,8 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
     <main>
       <article>
         <h1>{post.title}</h1>
-        <p className="muted"><time dateTime={post.createdAt}>{formatPostDate(post.createdAt)}</time></p>
-        <p id="post-content">{post.content}</p>
+        <p className="my-4 text-muted-foreground"><time dateTime={post.createdAt}>{formatPostDate(post.createdAt)}</time></p>
+        <p id="post-content" className="my-4 wrap-anywhere whitespace-pre-wrap">{post.content}</p>
         <PostActions key={post.id} post={post} />
       </article>
     </main>

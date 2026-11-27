@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { deletePost, errorMessage } from '@/api'
 import { PostForm } from '@/components/PostForm'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogTrigger } from '@/components/ui/dialog'
 import type { Post } from '@/post'
 
 export function PostActions({ post }: { post: Post }) {
@@ -28,17 +30,18 @@ export function PostActions({ post }: { post: Post }) {
   }
 
   return (
-    <>
+    <Dialog open={editing} onOpenChange={setEditing}>
       <p role="status">{status}</p>
-      <div className="actions">
-        <Link className="button-link" href="/" prefetch={false}>목록</Link>
-        <button type="button" disabled={busy} onClick={() => setEditing(true)}>수정</button>
-        <button className="danger" type="button" disabled={busy} onClick={remove}>삭제</button>
+      <div className="mt-4 flex flex-wrap justify-end gap-3">
+        <Button asChild variant="outline"><Link href="/" prefetch={false}>목록</Link></Button>
+        <DialogTrigger asChild>
+          <Button variant="outline" type="button" disabled={busy}>수정</Button>
+        </DialogTrigger>
+        <Button variant="destructive" type="button" disabled={busy} onClick={remove}>삭제</Button>
       </div>
       {editing && (
         <PostForm
           post={post}
-          onClose={() => setEditing(false)}
           onSave={() => {
             setEditing(false)
             setStatus('게시글을 저장했습니다.')
@@ -46,6 +49,6 @@ export function PostActions({ post }: { post: Post }) {
           }}
         />
       )}
-    </>
+    </Dialog>
   )
 }

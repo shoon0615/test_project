@@ -14,11 +14,20 @@
   - [Next.js](#nextjs)
   - [json-server](#json-server)
   - [React Hook Form과 Zod](#react-hook-form과-zod)
+  - [Tailwind CSS와 shadcn/ui](#tailwind-css와-shadcnui)
 - [다음 계획](#다음-계획)
 
 ---
 
 ## 버전별 작업 기록
+
+### 2026-11-27 · 버전 6.2 · Tailwind CSS와 shadcn/ui
+
+**요약** · 게시판의 색상을 Tailwind 테마에 연결하고, 글쓰기·수정 폼과 화면 동작 버튼에 shadcn/ui 컴포넌트를 적용했습니다.
+
+**이유** · 검색창과 페이지 이동 버튼을 만들 때도 같은 입력란, 버튼, 테마를 재사용할 수 있습니다.
+
+**확인 방법** · 글쓰기 버튼에서 Enter로 다이얼로그를 열고 Escape로 닫습니다. 버튼에 포커스가 돌아오는지 확인합니다.
 
 ### 2026-11-27 · 버전 6.1 · React Hook Form과 Zod
 
@@ -285,6 +294,23 @@ function PostDetail() {
 | `trim().min(1).max(...)` | 앞뒤 공백을 제거하고 제목은 1~100자, 본문은 1~5,000자인지 검사합니다. |
 
 **실습** · 글쓰기에서 제목에 공백만 입력하고 저장을 누른 뒤 제목 옆의 메시지를 확인하세요. 제목과 본문을 입력해 저장한 후 수정 폼을 열면 저장된 값이 `defaultValues`로 채워집니다. [React Hook Form 공식 문서](https://react-hook-form.com/docs/useform), [Zod 공식 문서](https://zod.dev/)
+
+---
+
+### Tailwind CSS와 shadcn/ui
+
+**정의** · Tailwind CSS는 `flex`, `gap-3`, `text-sm` 같은 유틸리티 클래스로 스타일을 구성합니다. shadcn/ui는 프로젝트에 소스로 추가해 사용하는 공통 컴포넌트 모음입니다.
+
+> `globals.css`에서 색상 정의 → Tailwind 유틸리티에 연결 → 공통 컴포넌트 → 게시판 화면
+
+| 코드 | 게시판에서 하는 일 |
+| --- | --- |
+| `@theme inline` | 색상 변수를 `bg-primary`, `text-destructive` 같은 유틸리티에 연결합니다. |
+| `Button variant="outline"` | 목록·수정·취소처럼 보조 동작에 테두리 버튼을 사용합니다. |
+| `Input`, `Textarea`, `Label` | 글쓰기·수정의 입력란과 라벨을 구성하고 React Hook Form에 연결합니다. |
+| `DialogTrigger asChild` | 글쓰기·수정 버튼을 다이얼로그의 트리거로 쓰고, 닫힐 때 포커스를 돌려줍니다. |
+
+**실습** · `globals.css`의 `--primary` 색상을 바꾸면 글쓰기와 저장 버튼에 같이 반영됩니다. 이후 색상을 되돌리고 키보드로 다이얼로그를 열어 보세요. [Tailwind CSS 설치 가이드](https://tailwindcss.com/docs/installation/framework-guides/nextjs), [shadcn/ui 설치 가이드](https://ui.shadcn.com/docs/installation/next)
 
 ---
 

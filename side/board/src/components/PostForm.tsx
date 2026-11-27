@@ -4,16 +4,19 @@ import { useRef, type FormEvent } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { errorMessage, savePost } from '@/api'
-import { Dialog } from '@/components/Dialog'
+import { Button } from '@/components/ui/button'
+import { DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
 import { postInputSchema, type Post, type PostInput } from '@/post'
 
 type PostFormProps = {
   post?: Post
-  onClose: () => void
   onSave: (post: Post) => void
 }
 
-export function PostForm({ post, onClose, onSave }: PostFormProps) {
+export function PostForm({ post, onSave }: PostFormProps) {
   const submitPending = useRef(false)
   const {
     register,
@@ -49,11 +52,20 @@ export function PostForm({ post, onClose, onSave }: PostFormProps) {
   }
 
   return (
-    <Dialog title={post ? '게시글 수정' : '글쓰기'} busy={isSubmitting} onClose={onClose}>
+    <DialogContent
+      className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl"
+      aria-describedby={undefined}
+      showCloseButton={false}
+      onEscapeKeyDown={(event) => {
+        if (submitPending.current) event.preventDefault()
+      }}
+      onPointerDownOutside={(event) => event.preventDefault()}
+    >
+      <DialogTitle>{post ? '게시글 수정' : '글쓰기'}</DialogTitle>
       <form onSubmit={submit} noValidate>
-        <fieldset>
-          <label htmlFor="title">제목</label>
-          <input
+        <fieldset className="grid min-w-0 gap-2">
+          <Label htmlFor="title">제목</Label>
+          <Input
             id="title"
             {...register('title')}
             required
@@ -61,26 +73,29 @@ export function PostForm({ post, onClose, onSave }: PostFormProps) {
             aria-invalid={Boolean(errors.title)}
             aria-describedby={errors.title ? 'title-error' : undefined}
           />
-          {errors.title && <p id="title-error" className="form-error">{errors.title.message}</p>}
-          <label htmlFor="content">본문</label>
-          <textarea
+          {errors.title && <p id="title-error" className="text-sm text-destructive">{errors.title.message}</p>}
+          <Label className="mt-2" htmlFor="content">본문</Label>
+          <Textarea
             id="content"
             {...register('content')}
+            className="field-sizing-fixed resize-y"
             rows={7}
             required
             readOnly={isSubmitting}
             aria-invalid={Boolean(errors.content)}
             aria-describedby={errors.content ? 'content-error' : undefined}
           />
-          {errors.content && <p id="content-error" className="form-error">{errors.content.message}</p>}
-          <div className="actions">
-            <button type="button" disabled={isSubmitting} onClick={onClose}>취소</button>
-            <button className="primary" type="submit" disabled={isSubmitting}>저장</button>
+          {errors.content && <p id="content-error" className="text-sm text-destructive">{errors.content.message}</p>}
+          <div className="mt-2 flex flex-wrap justify-end gap-2">
+            <DialogClose asChild>
+              <Button variant="outline" type="button" disabled={isSubmitting}>취소</Button>
+            </DialogClose>
+            <Button type="submit" disabled={isSubmitting}>저장</Button>
           </div>
         </fieldset>
-        <p role="status">{isSubmitting ? '저장 중입니다.' : ''}</p>
-        {errors.root?.server && <p role="alert" className="form-error">{errors.root.server.message}</p>}
+        <p role="status" className="mt-2 text-sm empty:mt-0">{isSubmitting ? '저장 중입니다.' : ''}</p>
+        {errors.root?.server && <p role="alert" className="mt-2 text-sm text-destructive">{errors.root.server.message}</p>}
       </form>
-    </Dialog>
+    </DialogContent>
   )
 }

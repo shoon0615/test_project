@@ -17,8 +17,8 @@
 - **Node.js** · 22.23.5 (검증 환경)
 - **Framework** · Next.js 16.4.6 (App Router)
 - **Language** · TypeScript 5.8.3
-- **CSS** · 기본 CSS (`globals.css`)
-- **Component** · React 19.3.1, 프로젝트에서 직접 만든 컴포넌트
+- **CSS** · Tailwind CSS 4.3.5, `globals.css`의 테마 변수
+- **Component** · React 19.3.1, shadcn/ui의 Radix UI 기반 공통 컴포넌트
 - **폼** · React Hook Form 7.92.0으로 입력값, 제출 상태, 필드 오류 관리
 - **검증** · Zod 4.6.7로 폼과 API의 검증 규칙 공유, @hookform/resolvers 5.9.2로 폼과 스키마 연동
 - **Package Manager** · npm
@@ -42,12 +42,16 @@ side/board/
 │   │       ├── route.ts              # /api/posts — 목록·작성
 │   │       └── [id]/route.ts           # /api/posts/{id} — 상세·수정·삭제
 │   ├── components/                  # 글쓰기 폼, 대화상자, 수정·삭제 버튼
+│   │   └── ui/                       # shadcn/ui 공통 컴포넌트
+│   ├── lib/utils.ts                 # Tailwind 클래스 조합 함수
 │   ├── server/                      # 입력 검사와 json-server 연결
 │   │   ├── post-http.ts
 │   │   └── posts.ts
 │   ├── api.ts                       # 화면에서 API를 호출하는 함수
 │   └── post.ts                      # 화면과 서버가 공유하는 게시글 타입과 입력 스키마
 ├── db.json                         # 게시글 저장 파일
+├── components.json                 # shadcn/ui 컴포넌트 추가 설정
+├── postcss.config.mjs               # Tailwind CSS 빌드 설정
 ├── docs/notes.md                    # 버전별 작업 기록과 학습 노트
 ├── server.test.mjs                  # 화면과 API 통합 테스트
 ├── package.json                     # 의존성과 실행 명령
@@ -63,7 +67,8 @@ side/board/
 | v3 · React + Vite | React 19, Vite 8, TypeScript | Node.js HTTP, TypeScript | 메모리 |
 | v4 · Next.js | Next.js 16 App Router, React 19, TypeScript, CSS | Next.js Route Handler | 메모리 |
 | v5 · json-server | Next.js 16 App Router, React 19, TypeScript, CSS | Next.js Route Handler, json-server | `db.json` |
-| v6.1 · 폼 검증 (현재) | Next.js 16 App Router, React Hook Form, Zod | Next.js Route Handler, Zod, json-server | `db.json` |
+| v6.1 · 폼 검증 | Next.js 16 App Router, React Hook Form, Zod | Next.js Route Handler, Zod, json-server | `db.json` |
+| v6.2 · 공통 UI (현재) | shadcn/ui, Tailwind CSS, React Hook Form, Zod | Next.js Route Handler, Zod, json-server | `db.json` |
 
 ## 바로 실행
 
@@ -92,6 +97,7 @@ npm run dev
 | 2026-11-27 | `v4` | 1    | Next.js에서 목록·상세 URL과 게시글 API를 연결 |
 | 2026-11-27 | `v5` | 1    | json-server로 게시글을 파일에 저장 |
 | 2026-11-27 | `v6.1` | 1    | React Hook Form과 Zod로 글쓰기·수정 폼과 API 입력 검증 |
+| 2026-11-27 | `v6.2` | 1    | Tailwind CSS 테마와 shadcn/ui 공통 컴포넌트 적용 |
 
 ## 학습 로드맵
 
@@ -104,5 +110,6 @@ npm run dev
 | 5 | [v4 · Next.js](docs/notes.md#nextjs) | 상세 URL을 새 탭에서 열고 API 응답과 비교 |
 | 6 | [v5 · json-server](docs/notes.md#json-server) | 글을 저장하고 두 서버를 재시작한 뒤 같은 글 확인 |
 | 7 | [v6.1 · React Hook Form과 Zod](docs/notes.md#react-hook-form과-zod) | 빈 폼을 제출해 필드별 오류를 보고, 글을 열어 수정 폼의 초기값 확인 |
+| 8 | [v6.2 · Tailwind CSS와 shadcn/ui](docs/notes.md#tailwind-css와-shadcnui) | 키보드로 글쓰기 열기·닫기와 포커스 복귀 확인 |
 
 다음 프로젝트 단계는 **검색·페이지 나누기 → 회원·권한 → 관리자 화면·API**입니다.
