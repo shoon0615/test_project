@@ -5,4 +5,11 @@ next-env.d.ts
 *.tsbuildinfo
 
 # bkit-codex
-.bkit-codex/
+/.bkit-codex/
+/.agents/skills/
+/.codex/config.toml
+/docs/.pdca-status.json
+/docs/.bkit-memory.json
+
+# 로컬 회원·세션 데이터
+/.board-auth/
