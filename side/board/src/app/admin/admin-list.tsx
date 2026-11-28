@@ -52,7 +52,6 @@ export function AdminList({ rows, query, page, totalPages, total }: Props) {
               <Typography component="h1" variant="h5" sx={{ fontWeight: 700 }}>관리자 게시글 목록</Typography>
               <Typography color="text.secondary" variant="body2">개발용 미리보기 · 읽기 전용</Typography>
             </Box>
-            <Button component={Link} href="/" variant="outlined">사용자 게시판</Button>
           </Stack>
           <Box component="form" action="/admin" method="get" role="search" sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, my: 2.5 }}>
             <TextField key={query} id="admin-search" name="q" label="제목 검색" type="search" defaultValue={query} size="small" sx={{ flex: '1 1 12rem', minWidth: 0 }} />
@@ -72,7 +71,7 @@ export function AdminList({ rows, query, page, totalPages, total }: Props) {
                 <TableBody>
                   {rows.map((row) => (
                     <TableRow key={row.id} hover>
-                      <TableCell sx={{ width: '54%', overflowWrap: 'anywhere' }}><Link href={`/posts/${encodeURIComponent(row.id)}`}>{row.title}</Link></TableCell>
+                      <TableCell sx={{ width: '54%', overflowWrap: 'anywhere' }}><Link href={`/admin/posts/${encodeURIComponent(row.id)}`}>{row.title}</Link></TableCell>
                       <TableCell sx={{ overflowWrap: 'anywhere' }}>{row.author}</TableCell>
                       <TableCell sx={{ whiteSpace: 'nowrap' }}><time dateTime={row.createdAt}>{row.dateLabel}</time></TableCell>
                     </TableRow>
