@@ -33,7 +33,7 @@ test('Next.js 게시판 화면과 게시글 CRUD', { timeout: 20_000 }, async (t
   const storageUrl = `http://127.0.0.1:${port}`
   const server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-H', '127.0.0.1', '-p', '0'], {
     cwd: new URL('.', import.meta.url),
-    env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1', JSON_SERVER_URL: storageUrl },
+    env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1', JSON_SERVER_URL: storageUrl, BOARD_BO_PREVIEW: '1' },
   })
   t.after(() => server.kill())
   server.stderr.pipe(process.stderr)
@@ -55,10 +55,53 @@ test('Next.js 게시판 화면과 게시글 CRUD', { timeout: 20_000 }, async (t
   const api = address + '/api/posts'
   const write = (url, method, body) => fetch(url, {
     method,
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      // 저장소 재시작 전에 테스트가 직접 연 HTTP 연결을 남기지 않는다.
+      ...(url.startsWith(storageUrl + '/') && { Connection: 'close' }),
+    },
     body: JSON.stringify(body),
   })
   assert.deepEqual(await (await fetch(api)).json(), [])
+
+  await t.test('관리자 게시글 목록과 검색·페이징', async () => {
+    const admin = address + '/admin'
+    const empty = await fetch(admin)
+    assert.equal(empty.status, 200)
+    assert.match(await empty.text(), /게시글이 없습니다/)
+
+    const fixtures = Array.from({ length: 6 }, (_, index) => ({
+      id: `preview-${index + 1}`,
+      title: `관리 예제 ${index + 1}`,
+      content: '본문',
+      createdAt: new Date(Date.UTC(2026, 0, index + 1)).toISOString(),
+      ...(index === 5 && { authorName: '게시판 회원' }),
+    }))
+    for (const post of [...fixtures].reverse()) {
+      assert.equal((await write(storageUrl + '/posts', 'POST', post)).status, 201)
+    }
+    const firstPage = await (await fetch(admin + '?q=관리')).text()
+    assert.match(firstPage, /관리자 게시글 목록/)
+    assert.match(firstPage, /게시판 회원/)
+    assert.match(firstPage, /작성자 미지정/)
+    assert.ok(firstPage.indexOf('관리 예제 6') < firstPage.indexOf('관리 예제 2'))
+    assert.doesNotMatch(firstPage, /관리 예제 1/)
+    assert.match(firstPage, /aria-label="다음 페이지"/)
+    assert.match(firstPage, /aria-label="첫 페이지"/)
+    assert.match(firstPage, /aria-label="마지막 페이지"/)
+    assert.match(firstPage, /MuiPagination-root/)
+    assert.match(firstPage, /href="[^"]*page=2"/)
+
+    const lastPage = await (await fetch(admin + '?q=관리&page=99')).text()
+    assert.match(lastPage, /관리 예제 1/)
+    assert.doesNotMatch(lastPage, /관리 예제 6/)
+    assert.match(lastPage, /2 \/ 2 페이지/)
+    assert.match(await (await fetch(admin + '?q=없는제목')).text(), /검색 결과가 없습니다/)
+
+    for (const post of fixtures) {
+      assert.equal((await write(storageUrl + '/posts/' + post.id, 'DELETE')).status, 200)
+    }
+  })
   assert.equal((await write(api, 'POST', { title: ' ', content: '본문' })).status, 400)
   assert.equal((await fetch(api, { method: 'POST', body: '{' })).status, 400)
 
