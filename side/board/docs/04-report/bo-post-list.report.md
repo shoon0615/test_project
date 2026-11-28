@@ -5,4 +5,4 @@
 - **설계 일치** · 5/5. 구현과 설계의 비교 결과를 분석 문서에 기록했다.
 - **다음** · v7.2에서 v6 병합 후 관리자 권한을 연결한다.
 
-[계획](../01-plan/features/bo-post-list.plan.md) · [설계](../02-design/features/bo-post-list.design.md) · [분석](../03-analysis/bo-post-list.analysis.md) · [쉬운 작업 정리](../v7.1-bo-post-list.md)
+[계획](../01-plan/features/bo-post-list.plan.md) · [설계](../02-design/features/bo-post-list.design.md) · [분석](../03-analysis/bo-post-list.analysis.md) · [작업 기록](../notes.md#버전별-작업-기록)

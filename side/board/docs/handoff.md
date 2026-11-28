@@ -1,10 +1,10 @@
-# 게시판 인수인계 · v7.2까지
+# 게시판 인수인계 · v7.3까지
 
 ## 다음 채팅에서 먼저 확인할 것
 
 - 작업 폴더는 `side/board/`, 현재 브랜치는 `feature/side-bo-ui-v7`이다.
 - **v7.1과 v7.2의 코드·문서는 구현하고 검증했다.** 다음 작업 전에 `git status --short --branch`로 로컬 변경을 확인한다.
-- 다음 구현은 **v7.3 · 관리자 목록의 필터, 열 정렬, 조회 라이브러리**다. v6 병합과 관리자 권한은 **v7.4**에 진행하기로 했다.
+- v7.3의 필터·정렬·조회 라이브러리를 구현했다. 다음은 **v7.4 · v6 병합과 관리자 권한**이다.
 - **json-server는 프로젝트를 먼저 완성하기 위한 임시 저장소**다. 실제 DB와 운영용 인증은 관리자 흐름을 완성한 뒤 검토한다. SQLite는 이전 대화에서 생략하기로 했다.
 
 ## 브랜치와 현재 상태
@@ -30,17 +30,20 @@ v7은 아직 v6과 병합하지 않았다. 현재 체크아웃에서 보이는 F
 | v6.3 · `72b6ed02` | URL 기반 제목 검색, 최신순, 페이지당 5개와 번호형 페이징을 추가했다. 글쓰기 성공 후 검색 조건을 초기화하고 목록 첫 페이지로 돌아온다. |
 | v6.4 · `a2c5a4e3` | 회원가입·로그인·로그아웃과 작성자 권한을 추가했다. 비회원은 읽을 수 있고, 회원은 작성하고 자기 글만 수정·삭제할 수 있다. 기존 글은 작성자 미지정으로 표시한다. 로그인 아이디와 공개 표시 이름은 구분한다. |
 | v7 준비 · `da80546d`, `c341bbce` | bkit 사용 가이드와 로컬 파일의 Git 제외 규칙을 커밋했다. |
-| v7.1 | `/admin`에 읽기 전용 게시글 목록을 만들었다. 제목·작성자·작성일, 제목 검색, 최신순, 페이지당 5개를 제공한다. [쉬운 작업 정리](v7.1-bo-post-list.md) |
-| v7.2 | BO에 MUI Table·TextField·Button·Pagination을 적용했다. 처음·이전·번호·다음·마지막을 제공하며 10페이지의 첫 화면은 `« ‹ 1 2 … 9 10 › »` 형태다. [쉬운 작업 정리](v7.2-bo-list-ui.md) |
+| v7.1 | `/admin`에 읽기 전용 게시글 목록을 만들었다. 제목·작성자·작성일, 제목 검색, 최신순, 페이지당 5개를 제공한다. |
+| v7.2 | BO에 MUI Table·TextField·Button·Pagination을 적용했다. 처음·이전·번호·다음·마지막을 제공한다. |
+| v7.3 | 작성자 필터, 열 정렬, React Hook Form·Zod와 TanStack Query를 연결했다. |
 
 ## 다음 단계의 범위
 
 ### v7.3 · 필터·정렬과 React 라이브러리
 
+아래 내용은 구현 범위다. 통합 테스트와 타입 검사는 통과했으며 브라우저 확인은 남았다.
+
 - 기존 제목 검색에 **작성자 필터**를 더한다. 초안은 전체·지정됨·미지정이며, 제목·작성자·작성일 열을 누르면 오름차순과 내림차순을 전환한다.
 - **필터 → 정렬 → 페이지 분리** 순서로 처리한다. 조건 변경 시 첫 페이지로 돌아가고, 주소 복원과 5개 단위 번호형 페이징을 유지한다.
 - **React Hook Form·Zod**로 검색·필터 입력과 검증을 다루고, **TanStack Query**로 검색어·필터·정렬·페이지 조합별 조회 결과를 캐시한다. 구현 방향으로 같은 서버 조회를 쓰는 읽기 전용 `/api/admin/posts`를 논의했다. 이 경로와 화면의 접근 범위를 맞춘다.
-- 현재 BO에는 **MUI만 설치**되어 있다. v7.3에서 React Hook Form·Zod·TanStack Query를 연결한다. 세 열짜리 표는 MUI Table을 우선 쓰고, 열 고정이나 일괄 편집 등 요구가 생기면 MUI X Data Grid를 검토한다.
+- BO에는 MUI와 React Hook Form·Zod·TanStack Query가 설치되어 있다. 세 열짜리 표는 MUI Table을 쓰고, 열 고정이나 일괄 편집 등 요구가 생기면 MUI X Data Grid를 검토한다.
 - TanStack Query 선택 기준은 FO·BO 구분보다 브라우저 캐시의 재사용과 갱신 요구다. 같은 페이지를 자주 오가거나 요청이 느리면 목록 캐싱만으로도 쓸 이유가 있다. 현재 FO는 URL과 서버 조회 구조를 쓰고, 북마크 같은 기능이 생기면 FO에서도 검토할 수 있다. [TanStack Query 학습 자료](tanstack-query-guide.md)
 
 ### v7.4 이후
@@ -64,7 +67,7 @@ npm run dev
 
 ## 작업 방식과 문서
 
-- 앞으로도 **bkit과 Superpowers**를 함께 사용한다. bkit에 계획·설계·검증·완료를 남기고, 결과를 **개발자가 아닌 초보자도 읽을 수 있는 별도 Markdown**으로 짧게 정리한다. [bkit 설치·사용 가이드](bkit-guide.md)
+- 앞으로도 **bkit과 Superpowers**를 함께 사용한다. bkit에 계획·설계·검증·완료를 남기고, 버전별 결과는 초보자도 읽을 수 있도록 [notes.md](notes.md)에 정리한다. [bkit 설치·사용 가이드](bkit-guide.md)
 - bkit의 `bo-post-list`와 `bo-list-controls`는 로컬 상태에서 완료로 확인했다. 단계별 Markdown은 `docs/01-plan/`~`docs/04-report/`에 있다. bkit 설치 폴더, 스킬 링크, 로컬 MCP 설정, 상태·메모리 JSON, `.board-auth/`는 Git에서 제외한다.
 - 설명은 **용어 정의 → 흐름 → 현재 코드나 예시 → 짧은 실습** 순서를 선호한다. 기술 스택은 실제 설치한 도구와 선택 이유를 항목으로 적는다. 새 커밋 메시지는 한글로 작성한다.
 - 참고 자료 · [HEROPY Next.js 16 핵심 정리](https://www.heropy.dev/p/n7JHmI), [shadcn/ui Create](https://ui.shadcn.com/create), [shadcn/ui Blocks](https://ui.shadcn.com/blocks), [MUI Table](https://mui.com/material-ui/react-table/), [MUI Pagination](https://mui.com/material-ui/react-pagination/)

@@ -80,6 +80,17 @@ test('Next.js 게시판 화면과 게시글 CRUD', { timeout: 20_000 }, async (t
     for (const post of [...fixtures].reverse()) {
       assert.equal((await write(storageUrl + '/posts', 'POST', post)).status, 201)
     }
+    const filtered = await (await fetch(address + '/api/admin/posts?author=assigned&sort=title&order=asc')).json()
+    assert.equal(filtered.total, 1)
+    assert.equal(filtered.rows[0].title, '관리 예제 6')
+    const sorted = await (await fetch(address + '/api/admin/posts?author=unassigned&sort=title&order=asc')).json()
+    assert.equal(sorted.total, 5)
+    assert.deepEqual(sorted.rows.map((row) => row.title), ['관리 예제 1', '관리 예제 2', '관리 예제 3', '관리 예제 4', '관리 예제 5'])
+    const secondPage = await (await fetch(address + '/api/admin/posts?sort=title&order=asc&page=2')).json()
+    assert.equal(secondPage.rows[0].title, '관리 예제 6')
+    const fallback = await (await fetch(address + '/api/admin/posts?sort=wrong&order=wrong&page=wrong')).json()
+    assert.equal(fallback.page, 1)
+    assert.equal(fallback.rows[0].title, '관리 예제 6')
     const firstPage = await (await fetch(admin + '?q=관리')).text()
     assert.match(firstPage, /관리자 게시글 목록/)
     assert.match(firstPage, /게시판 회원/)
