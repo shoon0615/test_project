@@ -1,6 +1,6 @@
 # 게시판
 
-회원 없이 글을 쓰고, 읽고, 수정하고, 삭제하는 사용자용(FO) 게시판입니다.
+회원 없이 글을 쓰고, 읽고, 수정하고, 삭제하는 사용자용(FO) 게시판과 개발용 관리자(BO) 목록입니다. 이 브랜치의 FO는 v5 기준이며 v6 회원 기능은 아직 병합하지 않았습니다.
 
 ## 목차
 
@@ -60,7 +60,10 @@ side/board/
 | v2 · TypeScript | HTML·CSS, TypeScript | Node.js HTTP, TypeScript | 메모리 |
 | v3 · React + Vite | React 19, Vite 8, TypeScript | Node.js HTTP, TypeScript | 메모리 |
 | v4 · Next.js | Next.js 16 App Router, React 19, TypeScript, CSS | Next.js Route Handler | 메모리 |
-| v5 · json-server (현재) | Next.js 16 App Router, React 19, TypeScript, CSS | Next.js Route Handler, json-server | `db.json` |
+| v5 · json-server | Next.js 16 App Router, React 19, TypeScript, CSS | Next.js Route Handler, json-server | `db.json` |
+| v7.1 · 관리자 목록 | 읽기 전용 관리자 목록, bkit 개발 기록 | 기존 게시글 조회 | `db.json` |
+| v7.2 · 관리자 UI | MUI 표·검색창·번호형 페이징 | 기존 게시글 조회 | `db.json` |
+| v7.3 · 관리자 조회 (현재) | 작성자 필터·열 정렬, React Hook Form·Zod·TanStack Query | 관리자 목록 조회 API | `db.json` |
 
 ## 바로 실행
 
@@ -73,6 +76,8 @@ npm run dev
 ```
 
 [localhost:3000](http://localhost:3000)에서 **글쓰기 → 저장 → 상세 → 수정 → 삭제**를 눌러 보세요. 게시글 제목을 누르면 상세 주소 `/posts/{id}`로 이동합니다. `Ctrl+C`를 누르면 두 서버가 함께 종료됩니다. 글을 저장하면 `db.json`에 내용이 기록되므로 파일을 열어 확인할 수 있습니다.
+
+개발 중에는 [관리자 목록](http://localhost:3000/admin)에서 검색·필터·정렬과 읽기 전용 상세를 확인할 수 있습니다. 관리자 권한은 아직 적용되지 않았으며, 기본 운영 빌드에서는 관리자 화면과 조회 API가 열리지 않습니다.
 
 - **Docker 개발 컨테이너**에서는 `npm run dev -- --hostname 0.0.0.0`으로 실행합니다. 원격 VS Code에서는 **Ports** 탭에서 3000번을 전달하고 **Open in Browser**를 누릅니다.
 - **Next.js 포트**는 기본 3000이며 사용 중이면 `npm run dev -- --port 3002`로 바꿀 수 있습니다. Next.js가 호출하는 json-server 주소는 기본 `http://127.0.0.1:3001`이며, 외부에서 별도로 실행한 json-server를 사용하려면 Next.js의 서버 환경 변수 `JSON_SERVER_URL`을 지정합니다.
@@ -88,6 +93,9 @@ npm run dev
 | 2026-11-27 | `v3` | 1    | 게시판 화면을 React 컴포넌트로 전환하고 Vite로 빌드 |
 | 2026-11-27 | `v4` | 1    | Next.js에서 목록·상세 URL과 게시글 API를 연결 |
 | 2026-11-27 | `v5` | 1    | json-server로 게시글을 파일에 저장 |
+| 2026-11-28 | `v7.1` | 1 | bkit으로 개발 과정을 기록하고 읽기 전용 관리자 목록 추가 |
+| 2026-11-28 | `v7.2` | 1 | 관리자 목록에 MUI와 번호형 페이징 적용 |
+| 2026-11-28 | `v7.3` | 1 | 작성자 필터·열 정렬과 조건별 조회 캐시 추가 |
 
 ## 학습 로드맵
 
@@ -99,5 +107,6 @@ npm run dev
 | 4 | [v3 · React와 Vite](docs/notes.md#react와-vite) | 입력 상태를 따라가고 글 저장 뒤 React 화면 갱신 확인 |
 | 5 | [v4 · Next.js](docs/notes.md#nextjs) | 상세 URL을 새 탭에서 열고 API 응답과 비교 |
 | 6 | [v5 · json-server](docs/notes.md#json-server) | 글을 저장하고 두 서버를 재시작한 뒤 같은 글 확인 |
+| 7 | [v7 · 관리자 목록 기록](docs/notes.md#버전별-작업-기록) | 관리자 목록에서 검색·작성자 필터·정렬과 페이지 이동 확인 |
 
-다음 프로젝트 단계는 **검색·페이지 나누기 → 회원·권한 → 관리자 화면·API**입니다.
+다음 단계는 **v6 병합과 관리자 권한 연결(v7.4)**입니다. v6.1~v6.4는 별도 FO 브랜치에서 작업했습니다.

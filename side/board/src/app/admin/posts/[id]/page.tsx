@@ -2,11 +2,12 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { formatPostDate } from '@/server/post-date'
 import { findPost } from '@/server/posts'
+import { isAdminPreviewEnabled } from '@/features/admin-posts/server/preview-access'
 
 export const dynamic = 'force-dynamic'
 
 export default async function AdminPostPage({ params }: { params: Promise<{ id: string }> }) {
-  if (process.env.NODE_ENV !== 'development' && process.env.BOARD_BO_PREVIEW !== '1') notFound()
+  if (!isAdminPreviewEnabled()) notFound()
 
   const { id } = await params
   const post = await findPost(id)

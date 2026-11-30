@@ -1,12 +1,13 @@
 import { notFound } from 'next/navigation'
-import { listAdminPosts } from '@/server/admin-posts'
-import { AdminList } from './admin-list'
-import { parseConditions } from './query'
+import { listAdminPosts } from '@/features/admin-posts/server/list-admin-posts'
+import { AdminList } from '@/features/admin-posts/components/admin-list'
+import { parseConditions } from '@/features/admin-posts/query'
+import { isAdminPreviewEnabled } from '@/features/admin-posts/server/preview-access'
 
 export const dynamic = 'force-dynamic'
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  if (process.env.NODE_ENV !== 'development' && process.env.BOARD_BO_PREVIEW !== '1') notFound()
+  if (!isAdminPreviewEnabled()) notFound()
   const input = await searchParams
   const params = new URLSearchParams()
   for (const [key, value] of Object.entries(input)) {

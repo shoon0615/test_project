@@ -1,6 +1,6 @@
-import type { Conditions, Result } from '@/app/admin/query'
-import { formatPostDate } from './post-date'
-import { listPosts } from './posts'
+import type { Conditions, Result } from '../query'
+import { formatPostDate } from '@/server/post-date'
+import { listPosts } from '@/server/posts'
 
 export async function listAdminPosts(conditions: Conditions): Promise<Result> {
   const posts = (await listPosts()).map((post) => {

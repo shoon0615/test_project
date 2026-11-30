@@ -16,7 +16,7 @@
 
 ## 화면에서 사용하는 방법
 
-관리자 화면의 [admin-list.tsx](../src/app/admin/admin-list.tsx)는 클라이언트 컴포넌트입니다. `AppRouterCacheProvider`가 App Router에서 사용할 스타일 캐시를 제공하고, `ThemeProvider`는 글꼴과 기본 색상을 적용합니다. `sx`는 컴포넌트에 스타일을 지정하는 MUI 속성입니다.
+관리자 화면의 [admin-list.tsx](../src/features/admin-posts/components/admin-list.tsx)는 클라이언트 컴포넌트입니다. `AppRouterCacheProvider`가 App Router에서 사용할 스타일 캐시를 제공하고, `ThemeProvider`는 글꼴과 기본 색상을 적용합니다. `sx`는 컴포넌트에 스타일을 지정하는 MUI 속성입니다.
 
 ```tsx
 <AppRouterCacheProvider>
@@ -45,4 +45,4 @@
 <Pagination count={10} page={1} showFirstButton showLastButton />
 ```
 
-**실습** · `npm run dev`를 실행해 `/admin`을 열고 검색어를 입력한 다음 페이지를 이동해 보세요. 주소에 검색어가 유지되는지 확인하고 `admin-list.tsx`의 `pageHref`와 `Pagination`을 찾아보세요. [MUI Table](https://mui.com/material-ui/react-table/) · [MUI Pagination](https://mui.com/material-ui/react-pagination/)
+**실습** · `npm run dev`를 실행해 `/admin`을 열고 검색어를 입력한 다음 페이지를 이동해 보세요. 주소에 검색어가 유지되는지 확인하고 `conditionsUrl`과 `Pagination`을 찾아보세요. [MUI Table](https://mui.com/material-ui/react-table/) · [MUI Pagination](https://mui.com/material-ui/react-pagination/)

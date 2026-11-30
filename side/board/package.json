@@ -4,6 +4,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "concurrently": "9.2.1",
+    "prettier": "^3.10.1",
     "typescript": "5.8.3"
   },
   "name": "board",
@@ -12,6 +13,8 @@
   "scripts": {
     "build": "next build",
     "typecheck": "next typegen && tsc --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "start": "next start --hostname 127.0.0.1",
     "test": "npm run build && node --test server.test.mjs",
     "dev": "concurrently --kill-others --names db,next -P \"npm:dev:db\" \"next dev --hostname 127.0.0.1 {@}\" --",

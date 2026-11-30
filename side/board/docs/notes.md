@@ -19,6 +19,34 @@
 
 ## 버전별 작업 기록
 
+### 2026-11-30 · 공통 코드 경계
+
+**변경** · 게시판에 종속되지 않는 React Hook Form·MUI 입력 필드를 `src/common/components/form/`으로 옮겼습니다. 관리자 검색 조건과 API는 `features/admin-posts`에 남깁니다.
+
+**이유** · 다른 서비스에서 재사용할 수 있는 UI와 게시판 업무 규칙을 구분하기 쉽습니다. [공통 코드 가이드](common-guide.md)에 공통 패키지, 서버, CDN의 역할과 나중에 분리할 때의 기준을 정리했습니다. 폴더 이동 자체가 별도 서버나 CDN 배포를 뜻하지는 않습니다.
+
+### 2026-11-30 · 관리자 기능 구조 분리
+
+**변경** · 관리자 화면과 API가 함께 사용하는 코드가 `app/admin`과 `server`에 흩어져 있던 구조를 `features/admin-posts`의 화면·조회 훅·URL 조건·서버 조회로 정리했습니다. `app`의 페이지와 API는 각 기능을 연결하는 진입점으로 유지합니다. 화면·상세·API에 반복된 개발용 미리보기 조건은 서버 함수로 모았습니다.
+
+**이유** · 서버 코드가 라우팅 폴더 안의 타입을 참조하던 의존을 없애고, 관리자 기능을 바꿀 때 관련 코드를 한곳에서 찾을 수 있습니다. 이 정리는 성능 향상을 측정한 것이 아니라 구조 개선입니다. 브라우저 요청은 조회가 취소되면 함께 중단할 수 있도록 신호를 전달합니다.
+
+**참고** · [pr_psts의 관리자와 유사한 기능 구조](https://github.com/shoon0615/pr_psts/tree/main/frontend/features/snack)는 `components`, `hooks`, `queries`, `services` 등을 기능별로 모으고 공통 코드를 `shared`에 둡니다. [Next.js 구조 가이드](https://nextjs.org/docs/app/getting-started/project-structure)는 라우팅 밖에 코드를 두거나 기능별로 모으는 여러 방식을 허용합니다. [Next.js Commerce 예시](https://github.com/vercel/commerce)는 `app`, `components`, `lib`를 구분합니다. 이 게시판에는 실제 필요한 경계만 적용했습니다.
+
+### 2026-11-28 · 관리자 화면 구조 개선
+
+**요약** · 관리자 검색 폼을 목록에서 분리하고 React Hook Form의 `useController`를 사용하는 공통 텍스트·선택 필드를 만들었습니다. 작성자 선택지와 표 열은 데이터로 정의합니다.
+
+**이유** · 입력과 오류 처리 방식을 재사용하고, 필드나 표 열을 추가할 때 해당 설정과 역할을 찾아 수정하기 쉽습니다. `Controller`와 `useController`는 같은 필드 연결을 제공하며, 이번에는 공통 컴포넌트 안에서 연결을 감추기 쉬운 `useController`를 사용했습니다. 이것은 유지보수 구조 개선이며 렌더링 속도 향상을 측정한 결과는 아닙니다.
+
+**설정** · Prettier 설정과 `npm run format`, `npm run format:check`를 추가했습니다. 새 폼 파일의 형식 검사는 통과했습니다. 기존 파일의 형식 차이는 일괄 수정하지 않았으므로 전체 `format:check`는 아직 실패합니다. 코드의 재사용 경계에는 JSDoc 형식의 설명을 추가했습니다.
+
+**참고한 구조** · `pr_psts/frontend`의 기능별 컴포넌트와 공통 폼·`useController`, Prettier 설정을 참고했습니다. `pr_board_fo_ui2`는 게시판 그리드와 열 데이터를 분리했고, `docker_project/nextjs/board`는 기능별 폴더와 폼을 사용합니다. `docker_project/frontend`는 Vite 기본 구조여서 이번 폼 추상화에 직접 적용할 패턴은 없었습니다. 참고 프로젝트 전체를 복사하지 않고 현재 사용하는 필드만 구현했습니다.
+
+**검증** · `npm test`와 타입 검사가 통과했습니다. 브라우저에서 검색어 입력·작성자 선택·오류 표시를 확인하는 일은 남았습니다.
+
+[계획](01-plan/features/bo-structure.plan.md) · [설계](02-design/features/bo-structure.design.md) · [분석](03-analysis/bo-structure.analysis.md) · [완료 보고](04-report/bo-structure.report.md)
+
 ### 2026-11-28 · v7.3 · 관리자 목록 필터와 정렬
 
 **요약** · 작성자 지정 여부와 제목 검색을 함께 적용하고 세 열을 정렬합니다. React Hook Form·Zod로 입력을 검증하고 TanStack Query로 조건별 조회를 관리합니다.
