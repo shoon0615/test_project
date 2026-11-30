@@ -44,7 +44,7 @@ v7은 아직 v6과 병합하지 않았다. 현재 체크아웃에서 보이는 F
 - **필터 → 정렬 → 페이지 분리** 순서로 처리한다. 조건 변경 시 첫 페이지로 돌아가고, 주소 복원과 5개 단위 번호형 페이징을 유지한다.
 - **React Hook Form·Zod**로 검색·필터 입력과 검증을 다루고, **TanStack Query**로 검색어·필터·정렬·페이지 조합별 조회 결과를 캐시한다. 구현 방향으로 같은 서버 조회를 쓰는 읽기 전용 `/api/admin/posts`를 논의했다. 이 경로와 화면의 접근 범위를 맞춘다.
 - BO에는 MUI와 React Hook Form·Zod·TanStack Query가 설치되어 있다. 세 열짜리 표는 MUI Table을 쓰고, 열 고정이나 일괄 편집 등 요구가 생기면 MUI X Data Grid를 검토한다.
-- TanStack Query 선택 기준은 FO·BO 구분보다 브라우저 캐시의 재사용과 갱신 요구다. 같은 페이지를 자주 오가거나 요청이 느리면 목록 캐싱만으로도 쓸 이유가 있다. 현재 FO는 URL과 서버 조회 구조를 쓰고, 북마크 같은 기능이 생기면 FO에서도 검토할 수 있다. [TanStack Query 학습 자료](tanstack-query-guide.md)
+- TanStack Query 선택 기준은 FO·BO 구분보다 브라우저 캐시의 재사용과 갱신 요구다. 같은 페이지를 자주 오가거나 요청이 느리면 목록 캐싱만으로도 쓸 이유가 있다. 현재 FO는 URL과 서버 조회 구조를 쓰고, 북마크 같은 기능이 생기면 FO에서도 검토할 수 있다. [TanStack Query 학습 자료](temp/tanstack-query-guide.md)
 
 ### v7.4 이후
 
@@ -67,7 +67,7 @@ npm run dev
 
 ## 작업 방식과 문서
 
-- 앞으로도 **bkit과 Superpowers**를 함께 사용한다. bkit에 계획·설계·검증·완료를 남기고, 버전별 결과는 초보자도 읽을 수 있도록 [notes.md](notes.md)에 정리한다. [bkit 설치·사용 가이드](bkit-guide.md)
+- 앞으로도 **bkit과 Superpowers**를 함께 사용한다. bkit에 계획·설계·검증·완료를 남기고, 버전별 결과는 초보자도 읽을 수 있도록 [notes.md](notes.md)에 정리한다. [bkit 설치·사용 가이드](temp/bkit-guide.md)
 - bkit의 `bo-post-list`와 `bo-list-controls`는 로컬 상태에서 완료로 확인했다. 단계별 Markdown은 `docs/01-plan/`~`docs/04-report/`에 있다. bkit 설치 폴더, 스킬 링크, 로컬 MCP 설정, 상태·메모리 JSON, `.board-auth/`는 Git에서 제외한다.
 - 설명은 **용어 정의 → 흐름 → 현재 코드나 예시 → 짧은 실습** 순서를 선호한다. 기술 스택은 실제 설치한 도구와 선택 이유를 항목으로 적는다. 새 커밋 메시지는 한글로 작성한다.
 - 참고 자료 · [HEROPY Next.js 16 핵심 정리](https://www.heropy.dev/p/n7JHmI), [shadcn/ui Create](https://ui.shadcn.com/create), [shadcn/ui Blocks](https://ui.shadcn.com/blocks), [MUI Table](https://mui.com/material-ui/react-table/), [MUI Pagination](https://mui.com/material-ui/react-pagination/)

@@ -16,7 +16,7 @@
 
 ## 화면에서 사용하는 방법
 
-관리자 화면의 [admin-list.tsx](../src/features/admin-posts/components/admin-list.tsx)는 클라이언트 컴포넌트입니다. `AppRouterCacheProvider`가 App Router에서 사용할 스타일 캐시를 제공하고, `ThemeProvider`는 글꼴과 기본 색상을 적용합니다. `sx`는 컴포넌트에 스타일을 지정하는 MUI 속성입니다.
+관리자 화면의 [admin-list.tsx](../../src/features/admin-posts/components/admin-list.tsx)는 클라이언트 컴포넌트입니다. `AppRouterCacheProvider`가 App Router에서 사용할 스타일 캐시를 제공하고, `ThemeProvider`는 글꼴과 기본 색상을 적용합니다. `sx`는 컴포넌트에 스타일을 지정하는 MUI 속성입니다.
 
 ```tsx
 <AppRouterCacheProvider>

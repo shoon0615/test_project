@@ -1,6 +1,6 @@
 # 다음 대화용 · 관리자 화면 구조와 작업 지침
 
-이 문서는 다음 Codex 대화에서 현재 작업을 이해하고 같은 방식으로 이어가기 위한 안내입니다. 전체 버전 이력은 [notes.md](notes.md), 브랜치와 프로젝트 배경은 [handoff.md](handoff.md)를 함께 확인합니다. 이 문서의 상태는 작성 시점 기준이므로 먼저 `git status --short --branch`로 실제 상태를 확인하세요.
+이 문서는 다음 Codex 대화에서 현재 작업을 이해하고 같은 방식으로 이어가기 위한 안내입니다. 전체 버전 이력은 [notes.md](../notes.md), 브랜치와 프로젝트 배경은 [handoff.md](../handoff.md)를 함께 확인합니다. 이 문서의 상태는 작성 시점 기준이므로 먼저 `git status --short --branch`로 실제 상태를 확인하세요.
 
 ## 사용자 선호
 
@@ -35,7 +35,7 @@
 - `shoon0615/docker_project/nextjs/board`: 기능별 폴더와 폼 구성.
 - `shoon0615/docker_project/frontend`: Vite 기본 구조. 이번 폼 추상화에 직접 가져올 패턴은 확인하지 못함.
 
-전체 코드를 복사하지 않고 현재 필요한 패턴만 적용했습니다. 상세한 변경 내용은 [작업 기록](notes.md#버전별-작업-기록)과 [계획](01-plan/features/bo-structure.plan.md)·[설계](02-design/features/bo-structure.design.md)·[검증](03-analysis/bo-structure.analysis.md)·[보고](04-report/bo-structure.report.md)를 참고하세요.
+전체 코드를 복사하지 않고 현재 필요한 패턴만 적용했습니다. 상세한 변경 내용은 [작업 기록](../notes.md#버전별-작업-기록)과 [계획](../01-plan/features/bo-structure.plan.md)·[설계](../02-design/features/bo-structure.design.md)·[검증](../03-analysis/bo-structure.analysis.md)·[보고](../04-report/bo-structure.report.md)를 참고하세요.
 
 ## 검증과 남은 일
 
@@ -48,6 +48,6 @@
 
 ## Git과 다음 단계
 
-관리자 구조 개선과 `README.md`의 버전 기록은 Git 기록에서 확인합니다. `db.json`, 미추적 `docs/tanstack-query-guide.md`, 다른 폴더의 bkit 테스트 사본은 기존 사용자 작업이므로 임의로 되돌리거나 커밋에 포함하지 않습니다. 커밋은 사용자가 요청한 경우 변경 범위를 확인해 진행합니다.
+관리자 구조 개선과 `README.md`의 버전 기록은 Git 기록에서 확인합니다. `db.json`과 다른 폴더의 bkit 테스트 사본은 기존 사용자 작업이므로 임의로 되돌리거나 커밋에 포함하지 않습니다. 커밋은 사용자가 요청한 경우 변경 범위를 확인해 진행합니다.
 
 구조 개선 검증 이후 예정된 v7.4는 FO 브랜치 `feature/side-fo-ui-v6-refactor` 병합과 관리자 권한 연결입니다. 비회원·일반 회원의 관리자 화면과 API 직접 요청도 서버에서 제한해야 합니다. 현재 관리자 화면은 개발용 미리보기이며 실제 DB와 운영 인증은 이후 단계입니다.

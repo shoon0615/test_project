@@ -17,7 +17,7 @@ v1~v5에서는 기능을 구현하고 테스트한 뒤 `notes.md`에 변경 내�
 
 ## 1. 프로젝트에 설치하기
 
-공식 설치 요건은 Codex CLI 0.100.0 이상, Node.js 20 이상, Git입니다. 이 게시판 자체의 Node.js 실행 요건은 [README](../README.md)에 따릅니다. [bkit-codex 공식 설치 가이드](https://github.com/ww-w-ai/bkit-codex/blob/main/docs/installation.md)
+공식 설치 요건은 Codex CLI 0.100.0 이상, Node.js 20 이상, Git입니다. 이 게시판 자체의 Node.js 실행 요건은 [README](../../README.md)에 따릅니다. [bkit-codex 공식 설치 가이드](https://github.com/ww-w-ai/bkit-codex/blob/main/docs/installation.md)
 
 저장소 루트에서 아래 명령을 실행하면 `side/board`에 프로젝트 단위로 설치됩니다. 현재 작업 환경에는 이미 v1.0.1을 설치했으므로, 새 환경에서 설정할 때 이 절차를 사용하세요.
 
