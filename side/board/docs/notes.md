@@ -23,6 +23,92 @@
 
 ## 버전별 작업 기록
 
+### 2026-12-01 · 관리자 로그인 이동 주소 수정
+
+**변경** · 관리자 로그인 성공·실패와 로그아웃 응답이 접속 주소의 호스트를 포함한 절대 URL 대신 같은 사이트의 상대 경로를 반환합니다. 브라우저가 처음 접속한 주소를 기준으로 이동하므로 `0.0.0.0`으로 서버를 실행해도 내부 수신 주소가 이동 대상이 되지 않습니다.
+
+**확인** · 통합 테스트에서 세 응답의 `Location`과 HTTP 303을 확인합니다. 향후 도메인이나 프록시를 연결하면 실제 배포 환경에서도 HTTPS 쿠키와 요청 출처 처리를 함께 확인해야 합니다.
+
+### 2026-11-30 · v7.4 · FO 병합과 관리자 권한
+
+**요약** · v6 회원 기능과 v7 관리자 목록을 병합했습니다. 관리자 목록·상세와 API는 FO 회원과 독립된 관리자 로그인과 세션을 사용합니다.
+
+**흐름** · 관리자 로그인 → 별도 관리자 세션 발급 → 화면·API가 서버에서 관리자 세션 확인. FO 회원가입이나 로그인만으로 관리자 접근 권한이 생기지 않습니다. 인증되지 않은 화면 요청은 관리자 로그인으로 이동하고 API는 401을 반환합니다.
+
+**실습** · 개발 서버에서 `/admin`을 열고 테스트 계정 `admin` / `admin1234`로 로그인합니다. IP 제한은 아직 없으며 실제 운영 인증과 IP 제한은 별도 검토합니다.
+
+**검증** · 임시 계정으로 관리자 로그인·로그아웃, 비회원·일반 회원의 직접 접근 제한과 기존 게시판 기능을 `npm test`로 확인했습니다. FO·BO 화면의 브라우저 검증은 남았습니다.
+
+[계획](01-plan/features/bo-admin-access.plan.md) · [설계](02-design/features/bo-admin-access.design.md) · [분석](03-analysis/bo-admin-access.analysis.md) · [완료 보고](04-report/bo-admin-access.report.md)
+
+### 2026-11-30 · 공통 코드 경계
+
+**변경** · 게시판에 종속되지 않는 React Hook Form·MUI 입력 필드를 `src/common/components/form/`으로 옮겼습니다. 관리자 검색 조건과 API는 `features/admin-posts`에 남깁니다.
+
+**이유** · 다른 서비스에서 재사용할 수 있는 UI와 게시판 업무 규칙을 구분하기 쉽습니다. [공통 코드 가이드](temp/common-guide.md)에 공통 패키지, 서버, CDN의 역할과 나중에 분리할 때의 기준을 정리했습니다. 폴더 이동 자체가 별도 서버나 CDN 배포를 뜻하지는 않습니다.
+
+### 2026-11-30 · 관리자 기능 구조 분리
+
+**변경** · 관리자 화면과 API가 함께 사용하는 코드가 `app/admin`과 `server`에 흩어져 있던 구조를 `features/admin-posts`의 화면·조회 훅·URL 조건·서버 조회로 정리했습니다. `app`의 페이지와 API는 각 기능을 연결하는 진입점으로 유지합니다. 화면·상세·API에 반복된 개발용 미리보기 조건은 서버 함수로 모았습니다.
+
+**이유** · 서버 코드가 라우팅 폴더 안의 타입을 참조하던 의존을 없애고, 관리자 기능을 바꿀 때 관련 코드를 한곳에서 찾을 수 있습니다. 이 정리는 성능 향상을 측정한 것이 아니라 구조 개선입니다. 브라우저 요청은 조회가 취소되면 함께 중단할 수 있도록 신호를 전달합니다.
+
+**참고** · [pr_psts의 관리자와 유사한 기능 구조](https://github.com/shoon0615/pr_psts/tree/main/frontend/features/snack)는 `components`, `hooks`, `queries`, `services` 등을 기능별로 모으고 공통 코드를 `shared`에 둡니다. [Next.js 구조 가이드](https://nextjs.org/docs/app/getting-started/project-structure)는 라우팅 밖에 코드를 두거나 기능별로 모으는 여러 방식을 허용합니다. [Next.js Commerce 예시](https://github.com/vercel/commerce)는 `app`, `components`, `lib`를 구분합니다. 이 게시판에는 실제 필요한 경계만 적용했습니다.
+
+### 2026-11-28 · 관리자 화면 구조 개선
+
+**요약** · 관리자 검색 폼을 목록에서 분리하고 React Hook Form의 `useController`를 사용하는 공통 텍스트·선택 필드를 만들었습니다. 작성자 선택지와 표 열은 데이터로 정의합니다.
+
+**이유** · 입력과 오류 처리 방식을 재사용하고, 필드나 표 열을 추가할 때 해당 설정과 역할을 찾아 수정하기 쉽습니다. `Controller`와 `useController`는 같은 필드 연결을 제공하며, 이번에는 공통 컴포넌트 안에서 연결을 감추기 쉬운 `useController`를 사용했습니다. 이것은 유지보수 구조 개선이며 렌더링 속도 향상을 측정한 결과는 아닙니다.
+
+**설정** · Prettier 설정과 `npm run format`, `npm run format:check`를 추가했습니다. 새 폼 파일의 형식 검사는 통과했습니다. 기존 파일의 형식 차이는 일괄 수정하지 않았으므로 전체 `format:check`는 아직 실패합니다. 코드의 재사용 경계에는 JSDoc 형식의 설명을 추가했습니다.
+
+**참고한 구조** · `pr_psts/frontend`의 기능별 컴포넌트와 공통 폼·`useController`, Prettier 설정을 참고했습니다. `pr_board_fo_ui2`는 게시판 그리드와 열 데이터를 분리했고, `docker_project/nextjs/board`는 기능별 폴더와 폼을 사용합니다. `docker_project/frontend`는 Vite 기본 구조여서 이번 폼 추상화에 직접 적용할 패턴은 없었습니다. 참고 프로젝트 전체를 복사하지 않고 현재 사용하는 필드만 구현했습니다.
+
+**검증** · `npm test`와 타입 검사가 통과했습니다. 브라우저에서 검색어 입력·작성자 선택·오류 표시를 확인하는 일은 남았습니다.
+
+[계획](01-plan/features/bo-structure.plan.md) · [설계](02-design/features/bo-structure.design.md) · [분석](03-analysis/bo-structure.analysis.md) · [완료 보고](04-report/bo-structure.report.md)
+
+### 2026-11-28 · v7.3 · 관리자 목록 필터와 정렬
+
+**요약** · 작성자 지정 여부와 제목 검색을 함께 적용하고 세 열을 정렬합니다. React Hook Form·Zod로 입력을 검증하고 TanStack Query로 조건별 조회를 관리합니다.
+
+**흐름** · 주소의 조건 → 제목·작성자 필터 → 열 정렬 → 5개 단위 페이지 분리 → 표 표시. `/api/admin/posts`와 화면은 같은 조회 함수를 사용하고, API도 개발용 미리보기 조건을 적용합니다. 검색·필터·정렬을 바꾸면 첫 페이지로 이동하며 새로고침해도 주소의 조건을 복원합니다.
+
+| 도구 | 사용하는 이유 |
+| --- | --- |
+| React Hook Form | 검색어와 작성자 선택의 입력 상태를 관리합니다. |
+| Zod와 `@hookform/resolvers` | 검색어 길이와 작성자 선택값을 검증합니다. |
+| TanStack Query | 검색·필터·정렬·페이지 조합을 키로 조회 결과를 캐시합니다. |
+| MUI Table | 기존 표에 정렬 버튼을 추가합니다. |
+
+**확인** · 통합 테스트와 타입 검사가 통과했습니다. 브라우저에서 선택 입력, 정렬과 모바일 화면을 확인하는 일은 남았습니다. `/admin`에서 작성자를 선택하고 검색한 뒤 열 제목과 페이지를 눌러 주소의 조건이 유지되는지 실습할 수 있습니다.
+
+[계획](01-plan/features/bo-list-query.plan.md) · [설계](02-design/features/bo-list-query.design.md) · [검증](03-analysis/bo-list-query.analysis.md) · [완료 보고](04-report/bo-list-query.report.md)
+
+### 2026-11-28 · v7.2 · 관리자 목록에 MUI 적용
+
+**요약** · 관리자 목록의 표와 검색창에 MUI를 적용하고 처음·이전·번호·다음·마지막 페이지 이동을 추가했습니다. 검색어와 페이지당 5개 표시는 유지합니다.
+
+**이유** · 자주 쓰는 화면 부품을 일관되게 구성하고 여러 페이지를 번호로 이동할 수 있습니다. 설치한 패키지와 예시는 [MUI 가이드](temp/mui-guide.md)에 있습니다.
+
+**자세히** · MUI Table·TextField·Button·Pagination을 사용했습니다. 글이 50개면 첫 페이지의 탐색은 `« ‹ 1 2 … 9 10 › »` 형태이며, 페이지를 이동해도 검색어가 주소에 남습니다. 열 고정이나 일괄 편집이 필요해지면 MUI X Data Grid를 검토합니다.
+
+**확인** · 당시 통합 테스트와 타입 검사, Chromium에서 검색·페이징·모바일 화면을 확인했습니다. bkit 계획·설계·검증 기록과 Superpowers의 테스트 주도 개발 방식을 사용했습니다.
+
+[계획](01-plan/features/bo-list-controls.plan.md) · [설계](02-design/features/bo-list-controls.design.md) · [분석](03-analysis/bo-list-controls.analysis.md) · [완료 보고](04-report/bo-list-controls.report.md)
+
+### 2026-11-28 · v7.1 · bkit을 적용한 관리자 목록
+
+**요약** · bkit으로 계획·설계·검증·완료 문서를 남기면서 `/admin`에 읽기 전용 게시글 목록을 만들었습니다. 제목·작성자·작성일, 제목 검색, 최신순과 5개 단위 페이지를 제공합니다.
+
+**이유** · 기능의 완료 기준과 구현 결과를 비교하고 다음 작업자가 결정과 검증 근거를 확인할 수 있습니다. 이전 작업 방식과의 차이는 [bkit 가이드](temp/bkit-guide.md#적용-전과-후)에 정리했습니다.
+
+**자세히** · 작성자 정보가 없는 글은 `작성자 미지정`으로 표시합니다. 검색어와 페이지는 주소에 남아 새로고침해도 유지됩니다. bkit에서 기능 범위와 완료 기준을 계획하고 화면과 데이터 흐름을 설계한 뒤 구현 결과와 비교했습니다.
+
+**확인** · 당시 통합 테스트와 타입 검사, 브라우저에서 목록·검색·페이지 이동을 확인했습니다. `npm run dev` 실행 후 `/admin`에서 검색 결과가 6개 이상이면 다음 페이지 이동을 확인할 수 있습니다. 현재 관리자 화면은 인증 전 개발용 미리보기입니다.
+
+[계획](01-plan/features/bo-post-list.plan.md) · [설계](02-design/features/bo-post-list.design.md) · [분석](03-analysis/bo-post-list.analysis.md) · [완료 보고](04-report/bo-post-list.report.md)
 ### 2026-11-27 · 버전 6.4 · 회원과 권한
 
 **요약** · 회원가입·로그인·로그아웃을 추가했습니다. 비회원은 목록과 상세를 읽을 수 있고, 로그인한 회원은 글을 쓰고 자기 글만 수정·삭제할 수 있습니다.

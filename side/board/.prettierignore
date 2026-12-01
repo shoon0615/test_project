@@ -1,0 +1,9 @@
+node_modules
+.next
+.bkit-codex
+.agents
+.codex
+.board-auth
+package-lock.json
+db.json
+docs/.pdca-status.json

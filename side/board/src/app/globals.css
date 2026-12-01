@@ -48,3 +48,5 @@
   h1 { font-size: 2rem; font-weight: 700; overflow-wrap: anywhere; }
   :focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
 }
+#post-content { white-space: pre-wrap; overflow-wrap: anywhere; }
+.muted { color: var(--muted-foreground); }

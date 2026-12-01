@@ -12,6 +12,7 @@ test('Next.js 게시판 화면과 게시글 CRUD', { timeout: 20_000 }, async (t
   const tempDir = await mkdtemp(join(tmpdir(), 'board-json-server-'))
   const dbFile = join(tempDir, 'db.json')
   await writeFile(dbFile, '{"posts":[]}')
+  const adminPassword = 'admin-test-password'
   async function startStorage(port) {
     const app = jsonServer.create()
     app.use(jsonServer.bodyParser)
@@ -33,7 +34,7 @@ test('Next.js 게시판 화면과 게시글 CRUD', { timeout: 20_000 }, async (t
   const storageUrl = `http://127.0.0.1:${port}`
   const server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-H', '127.0.0.1', '-p', '0'], {
     cwd: new URL('.', import.meta.url),
-    env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1', JSON_SERVER_URL: storageUrl, BOARD_AUTH_DIR: join(tempDir, 'auth') },
+    env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1', JSON_SERVER_URL: storageUrl, BOARD_AUTH_DIR: join(tempDir, 'auth'), BOARD_ADMIN_AUTH_DIR: join(tempDir, 'admin-auth'), BOARD_ADMIN_USER: 'admin', BOARD_ADMIN_PASSWORD: adminPassword },
   })
   t.after(() => server.kill())
   server.stderr.pipe(process.stderr)
@@ -55,10 +56,89 @@ test('Next.js 게시판 화면과 게시글 CRUD', { timeout: 20_000 }, async (t
   const api = address + '/api/posts'
   const write = (url, method, body, cookie = '') => fetch(url, {
     method,
-    headers: { 'Content-Type': 'application/json', ...(cookie && { Cookie: cookie }) },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(cookie && { Cookie: cookie }),
+      // 저장소 재시작 전에 테스트가 직접 연 HTTP 연결을 남기지 않는다.
+      ...(url.startsWith(storageUrl + '/') && { Connection: 'close' }),
+    },
     body: JSON.stringify(body),
   })
   assert.deepEqual(await (await fetch(api)).json(), [])
+  const invalidAdminLogin = await fetch(address + '/api/admin/session', { method: 'POST', body: new URLSearchParams({ username: 'admin', password: 'wrong' }), redirect: 'manual' })
+  assert.equal(invalidAdminLogin.headers.get('location'), '/admin/login?error=1')
+  assert.equal(invalidAdminLogin.headers.get('set-cookie'), null)
+  const adminLogin = await fetch(address + '/api/admin/session', { method: 'POST', body: new URLSearchParams({ username: 'admin', password: adminPassword }), redirect: 'manual' })
+  assert.equal(adminLogin.status, 303)
+  assert.equal(adminLogin.headers.get('location'), '/admin')
+  const adminCookie = adminLogin.headers.get('set-cookie').split(';')[0]
+
+  await t.test('관리자 게시글 목록과 검색·페이징', async () => {
+    const admin = address + '/admin'
+    const adminFetch = (url) => fetch(url, { headers: { Cookie: adminCookie } })
+    assert.equal((await fetch(admin, { redirect: 'manual' })).status, 307)
+    assert.equal((await fetch(admin + '/posts/missing', { redirect: 'manual' })).status, 307)
+    assert.equal((await fetch(address + '/api/admin/posts')).status, 401)
+    const empty = await adminFetch(admin)
+    assert.equal(empty.status, 200)
+    assert.match(await empty.text(), /게시글이 없습니다/)
+
+    const fixtures = Array.from({ length: 6 }, (_, index) => ({
+      id: `preview-${index + 1}`,
+      title: `관리 예제 ${index + 1}`,
+      content: '본문',
+      createdAt: new Date(Date.UTC(2026, 0, index + 1)).toISOString(),
+      ...(index === 5 && { authorName: '게시판 회원' }),
+    }))
+    for (const post of [...fixtures].reverse()) {
+      assert.equal((await write(storageUrl + '/posts', 'POST', post)).status, 201)
+    }
+    const filtered = await (await adminFetch(address + '/api/admin/posts?author=assigned&sort=title&order=asc')).json()
+    assert.equal(filtered.total, 1)
+    assert.equal(filtered.rows[0].title, '관리 예제 6')
+    const sorted = await (await adminFetch(address + '/api/admin/posts?author=unassigned&sort=title&order=asc')).json()
+    assert.equal(sorted.total, 5)
+    assert.deepEqual(sorted.rows.map((row) => row.title), ['관리 예제 1', '관리 예제 2', '관리 예제 3', '관리 예제 4', '관리 예제 5'])
+    const secondPage = await (await adminFetch(address + '/api/admin/posts?sort=title&order=asc&page=2')).json()
+    assert.equal(secondPage.rows[0].title, '관리 예제 6')
+    const fallback = await (await adminFetch(address + '/api/admin/posts?sort=wrong&order=wrong&page=wrong')).json()
+    assert.equal(fallback.page, 1)
+    assert.equal(fallback.rows[0].title, '관리 예제 6')
+    const firstPage = await (await adminFetch(admin + '?q=관리')).text()
+    assert.match(firstPage, /관리자 게시글 목록/)
+    assert.match(firstPage, /게시판 회원/)
+    assert.match(firstPage, /작성자 미지정/)
+    assert.match(firstPage, /href="\/admin\/posts\/preview-6"/)
+    const detail = await adminFetch(admin + '/posts/preview-6')
+    assert.equal(detail.status, 200)
+    const detailHtml = await detail.text()
+    assert.match(detailHtml, /관리 예제 6/)
+    assert.match(detailHtml, /게시판 회원/)
+    assert.match(detailHtml, /본문/)
+    assert.match(detailHtml, /href="\/admin"/)
+    assert.equal((await adminFetch(admin + '/posts/없는글')).status, 404)
+    assert.ok(firstPage.indexOf('관리 예제 6') < firstPage.indexOf('관리 예제 2'))
+    assert.doesNotMatch(firstPage, /관리 예제 1/)
+    assert.match(firstPage, /aria-label="다음 페이지"/)
+    assert.match(firstPage, /aria-label="첫 페이지"/)
+    assert.match(firstPage, /aria-label="마지막 페이지"/)
+    assert.match(firstPage, /MuiPagination-root/)
+    assert.match(firstPage, /href="[^"]*page=2"/)
+
+    const lastPage = await (await adminFetch(admin + '?q=관리&page=99')).text()
+    assert.match(lastPage, /관리 예제 1/)
+    assert.doesNotMatch(lastPage, /관리 예제 6/)
+    assert.match(lastPage, /2 \/ 2 페이지/)
+    assert.match(await (await adminFetch(admin + '?q=없는제목')).text(), /검색 결과가 없습니다/)
+
+    for (const post of fixtures) {
+      assert.equal((await write(storageUrl + '/posts/' + post.id, 'DELETE')).status, 200)
+    }
+  })
+  const adminLogout = await fetch(address + '/api/admin/session', { method: 'POST', body: new URLSearchParams({ action: 'logout' }), headers: { Cookie: adminCookie }, redirect: 'manual' })
+  assert.equal(adminLogout.status, 303)
+  assert.equal(adminLogout.headers.get('location'), '/admin/login')
+  assert.equal((await fetch(address + '/api/admin/posts', { headers: { Cookie: adminCookie } })).status, 401)
   assert.equal((await write(api, 'POST', { title: '제목', content: '본문' })).status, 401)
 
   const password = 'long-test-password'
@@ -75,6 +155,9 @@ test('Next.js 게시판 화면과 게시글 CRUD', { timeout: 20_000 }, async (t
   const signedIn = await write(login, 'POST', { username: 'ALICE', password })
   assert.equal(signedIn.status, 200)
   const alice = sessionCookie(signedIn)
+  assert.equal((await fetch(address + '/admin', { headers: { Cookie: alice }, redirect: 'manual' })).status, 307)
+  assert.equal((await fetch(address + '/admin/posts/preview-6', { headers: { Cookie: alice }, redirect: 'manual' })).status, 307)
+  assert.equal((await fetch(address + '/api/admin/posts', { headers: { Cookie: alice } })).status, 401)
   const other = await write(signup, 'POST', { username: 'Bobby', password, displayName: '보비' })
   assert.equal(other.status, 201)
   const bob = sessionCookie(other)

@@ -1,6 +1,6 @@
 # 게시판
 
-누구나 글을 읽을 수 있고, 회원은 글을 쓰고 자기 글을 수정·삭제할 수 있는 사용자용(FO) 게시판입니다.
+누구나 글을 읽고 회원은 글을 작성·수정·삭제할 수 있는 사용자용(FO) 게시판과 개발용 관리자(BO) 목록입니다.
 
 ## 목차
 
@@ -20,7 +20,7 @@
 - **CSS** · Tailwind CSS 4.3.5, `globals.css`의 테마 변수
 - **Component** · React 19.3.1, shadcn/ui의 Radix UI 기반 공통 컴포넌트
 - **폼** · React Hook Form 7.92.0으로 입력값, 제출 상태, 필드 오류 관리
-- **검증** · Zod 4.6.7로 폼과 API의 검증 규칙 공유, @hookform/resolvers 5.9.2로 폼과 스키마 연동
+- **검증** · Zod 4.6.7로 폼과 API의 검증 규칙 공유, @hookform/resolvers 7.0.9로 폼과 스키마 연동
 - **Package Manager** · npm
 - **API** · Next.js Route Handler, JSON
 - **Storage** · json-server 0.17.4와 `db.json`
@@ -61,17 +61,20 @@ side/board/
 
 ### 버전별 기술 변화
 
-| 버전 | 화면 | 서버 | 저장 |
-| --- | --- | --- | --- |
-| v1 · 기본 게시판 | HTML·CSS, JavaScript | Node.js HTTP, JavaScript | 메모리 |
-| v2 · TypeScript | HTML·CSS, TypeScript | Node.js HTTP, TypeScript | 메모리 |
-| v3 · React + Vite | React 19, Vite 8, TypeScript | Node.js HTTP, TypeScript | 메모리 |
-| v4 · Next.js | Next.js 16 App Router, React 19, TypeScript, CSS | Next.js Route Handler | 메모리 |
-| v5 · json-server | Next.js 16 App Router, React 19, TypeScript, CSS | Next.js Route Handler, json-server | `db.json` |
-| v6.1 · 폼 검증 | Next.js 16 App Router, React Hook Form, Zod | Next.js Route Handler, Zod, json-server | `db.json` |
-| v6.2 · 공통 UI | shadcn/ui, Tailwind CSS, React Hook Form, Zod | Next.js Route Handler, Zod, json-server | `db.json` |
-| v6.3 · 검색·페이징 | 제목 검색, 게시글 페이지 이동 | Next.js 서버 조회와 게시글 목록 API | `db.json` |
-| v6.4 · 회원·권한 (현재) | 회원가입, 로그인, 로그아웃 | 세션 확인과 게시글 소유권 검사 | `db.json`, `.board-auth/` |
+| 버전                      | 화면                                                    | 서버                                    | 저장                      |
+| ------------------------- | ------------------------------------------------------- | --------------------------------------- | ------------------------- |
+| v1 · 기본 게시판          | HTML·CSS, JavaScript                                    | Node.js HTTP, JavaScript                | 메모리                    |
+| v2 · TypeScript           | HTML·CSS, TypeScript                                    | Node.js HTTP, TypeScript                | 메모리                    |
+| v3 · React + Vite         | React 19, Vite 8, TypeScript                            | Node.js HTTP, TypeScript                | 메모리                    |
+| v4 · Next.js              | Next.js 16 App Router, React 19, TypeScript, CSS        | Next.js Route Handler                   | 메모리                    |
+| v5 · json-server          | Next.js 16 App Router, React 19, TypeScript, CSS        | Next.js Route Handler, json-server      | `db.json`                 |
+| v7.1 · 관리자 목록        | 읽기 전용 관리자 목록, bkit 개발 기록                   | 기존 게시글 조회                        | `db.json`                 |
+| v7.2 · 관리자 UI          | MUI 표·검색창·번호형 페이징                             | 기존 게시글 조회                        | `db.json`                 |
+| v7.3 · 관리자 조회 (현재) | 작성자 필터·열 정렬, React Hook Form·Zod·TanStack Query | 관리자 목록 조회 API                    | `db.json`                 |
+| v6.1 · 폼 검증            | Next.js 16 App Router, React Hook Form, Zod             | Next.js Route Handler, Zod, json-server | `db.json`                 |
+| v6.2 · 공통 UI            | shadcn/ui, Tailwind CSS, React Hook Form, Zod           | Next.js Route Handler, Zod, json-server | `db.json`                 |
+| v6.3 · 검색·페이징        | 제목 검색, 게시글 페이지 이동                           | Next.js 서버 조회와 게시글 목록 API     | `db.json`                 |
+| v6.4 · 회원·권한 (현재)   | 회원가입, 로그인, 로그아웃                              | 세션 확인과 게시글 소유권 검사          | `db.json`, `.board-auth/` |
 
 ## 바로 실행
 
@@ -87,38 +90,48 @@ npm run dev
 
 글은 `db.json`에 기록됩니다. 회원 정보와 세션은 Next.js만 읽는 `.board-auth/`에 저장됩니다. 저장 위치는 서버의 `BOARD_AUTH_DIR`로 바꿀 수 있습니다. `Ctrl+C`를 누르면 두 개발 서버가 함께 종료됩니다.
 
+관리자 화면은 사용자 회원가입과 별도의 로그인입니다. 개발 서버 실행 후 [관리자 목록](http://localhost:3000/admin)에 접속하면 로그인 화면으로 이동합니다. 개발용 기본 아이디는 `admin`, 비밀번호는 `admin1234`입니다. IP 제한은 아직 적용하지 않았습니다.
+
+이 계정은 학습용입니다. 운영 빌드에는 기본 계정이 없으며 테스트할 때 서버 환경 변수 `BOARD_ADMIN_USER`와 `BOARD_ADMIN_PASSWORD`를 지정해야 합니다. 실제 운영에서는 별도의 인증·권한 관리와 IP 제한이 필요합니다.
+
 - **Docker 개발 컨테이너**에서는 `npm run dev -- --hostname 0.0.0.0`으로 실행합니다. 원격 VS Code에서는 **Ports** 탭에서 3000번을 전달하고 **Open in Browser**를 누릅니다.
 - **Next.js 포트**는 기본 3000이며 사용 중이면 `npm run dev -- --port 3002`로 바꿀 수 있습니다. Next.js가 호출하는 json-server 주소는 기본 `http://127.0.0.1:3001`이며, 외부에서 별도로 실행한 json-server를 사용하려면 Next.js의 서버 환경 변수 `JSON_SERVER_URL`을 지정합니다.
 - **빌드한 결과 실행**은 `npm run build` 후 별도 터미널에서 `npm run dev:db`를 실행한 상태에서 `npm start`를 실행합니다. Docker에서는 `npm start -- --hostname 0.0.0.0`을 사용합니다.
 
 ## 변경 내용
 
-| 날짜       | 버전 | 순번 | 내용                                              |
-| ---------- | ---- | ---- | ------------------------------------------------- |
-| 2026-11-26 | `v1` | 1    | Node.js로 화면과 게시글 API를 제공                |
-| 2026-11-27 | `v2` | 1    | 화면과 서버에 TypeScript 적용 및 게시글 타입 공유 |
-| 2026-11-27 | `v2` | 2    | npm으로 의존성 설치와 빌드·실행 명령 관리         |
-| 2026-11-27 | `v3` | 1    | 게시판 화면을 React 컴포넌트로 전환하고 Vite로 빌드 |
-| 2026-11-27 | `v4` | 1    | Next.js에서 목록·상세 URL과 게시글 API를 연결 |
-| 2026-11-27 | `v5` | 1    | json-server로 게시글을 파일에 저장 |
-| 2026-11-27 | `v6.1` | 1    | React Hook Form과 Zod로 글쓰기·수정 폼과 API 입력 검증 |
-| 2026-11-27 | `v6.2` | 1    | Tailwind CSS 테마와 shadcn/ui 공통 컴포넌트 적용 |
-| 2026-11-27 | `v6.3` | 1    | URL 기반 제목 검색과 5개 단위 페이징 |
-| 2026-11-27 | `v6.4` | 1    | 회원가입·로그인·로그아웃과 작성자 권한 적용 |
+| 날짜       | 버전   | 순번 | 내용                                                     |
+| ---------- | ------ | ---- | -------------------------------------------------------- |
+| 2026-11-26 | `v1`   | 1    | Node.js로 화면과 게시글 API를 제공                       |
+| 2026-11-27 | `v2`   | 1    | 화면과 서버에 TypeScript 적용 및 게시글 타입 공유        |
+| 2026-11-27 | `v2`   | 2    | npm으로 의존성 설치와 빌드·실행 명령 관리                |
+| 2026-11-27 | `v3`   | 1    | 게시판 화면을 React 컴포넌트로 전환하고 Vite로 빌드      |
+| 2026-11-27 | `v4`   | 1    | Next.js에서 목록·상세 URL과 게시글 API를 연결            |
+| 2026-11-27 | `v5`   | 1    | json-server로 게시글을 파일에 저장                       |
+| 2026-11-27 | `v6.1` | 1    | React Hook Form과 Zod로 글쓰기·수정 폼과 API 입력 검증   |
+| 2026-11-27 | `v6.2` | 1    | Tailwind CSS 테마와 shadcn/ui 공통 컴포넌트 적용         |
+| 2026-11-27 | `v6.3` | 1    | URL 기반 제목 검색과 5개 단위 페이징                     |
+| 2026-11-27 | `v6.4` | 1    | 회원가입·로그인·로그아웃과 작성자 권한 적용              |
+| 2026-11-28 | `v7.1` | 1    | bkit으로 개발 과정을 기록하고 읽기 전용 관리자 목록 추가 |
+| 2026-11-28 | `v7.2` | 1    | 관리자 목록에 MUI와 번호형 페이징 적용                   |
+| 2026-11-28 | `v7.3` | 1    | 작성자 필터·열 정렬과 조건별 조회 캐시 추가              |
+| 2026-11-30 | `v7.4` | 1    | FO 병합과 관리자 화면·API의 서버 권한 검사               |
 
 ## 학습 로드맵
 
-| 순서 | 읽을 곳                                               | 해볼 것                                          |
-| ---- | ----------------------------------------------------- | ------------------------------------------------ |
-| 1    | [v1 · Node.js와 HTTP](docs/notes.md#nodejs와-http)    | 글을 저장하고 브라우저에서 HTTP 요청과 응답 확인 |
-| 2    | [v2 · TypeScript](docs/notes.md#typescript)           | 제목에 숫자를 넣었을 때 타입 오류 확인           |
-| 3    | [v2 · npm과 설정 파일](docs/notes.md#npm과-설정-파일) | `npm start`가 빌드한 JavaScript의 위치 확인      |
-| 4 | [v3 · React와 Vite](docs/notes.md#react와-vite) | 입력 상태를 따라가고 글 저장 뒤 React 화면 갱신 확인 |
-| 5 | [v4 · Next.js](docs/notes.md#nextjs) | 상세 URL을 새 탭에서 열고 API 응답과 비교 |
-| 6 | [v5 · json-server](docs/notes.md#json-server) | 글을 저장하고 두 서버를 재시작한 뒤 같은 글 확인 |
-| 7 | [v6.1 · React Hook Form과 Zod](docs/notes.md#react-hook-form과-zod) | 빈 폼을 제출해 필드별 오류를 보고, 글을 열어 수정 폼의 초기값 확인 |
-| 8 | [v6.2 · Tailwind CSS와 shadcn/ui](docs/notes.md#tailwind-css와-shadcnui) | 키보드로 글쓰기 열기·닫기와 포커스 복귀 확인 |
-| 9 | [v6.3 · 검색과 페이징](docs/notes.md#검색과-페이징) | 제목 검색 후 URL로 결과 복원 |
-| 10 | [v6.4 · 회원과 권한](docs/notes.md#회원과-권한) | 두 계정으로 같은 글을 열어 수정·삭제 권한 비교 |
+| 순서 | 읽을 곳                                                                  | 해볼 것                                                            |
+| ---- | ------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| 1    | [v1 · Node.js와 HTTP](docs/notes.md#nodejs와-http)                       | 글을 저장하고 브라우저에서 HTTP 요청과 응답 확인                   |
+| 2    | [v2 · TypeScript](docs/notes.md#typescript)                              | 제목에 숫자를 넣었을 때 타입 오류 확인                             |
+| 3    | [v2 · npm과 설정 파일](docs/notes.md#npm과-설정-파일)                    | `npm start`가 빌드한 JavaScript의 위치 확인                        |
+| 4    | [v3 · React와 Vite](docs/notes.md#react와-vite)                          | 입력 상태를 따라가고 글 저장 뒤 React 화면 갱신 확인               |
+| 5    | [v4 · Next.js](docs/notes.md#nextjs)                                     | 상세 URL을 새 탭에서 열고 API 응답과 비교                          |
+| 6    | [v5 · json-server](docs/notes.md#json-server)                            | 글을 저장하고 두 서버를 재시작한 뒤 같은 글 확인                   |
+| 7    | [v6.1 · React Hook Form과 Zod](docs/notes.md#react-hook-form과-zod)      | 빈 폼을 제출해 필드별 오류를 보고, 글을 열어 수정 폼의 초기값 확인 |
+| 8    | [v6.2 · Tailwind CSS와 shadcn/ui](docs/notes.md#tailwind-css와-shadcnui) | 키보드로 글쓰기 열기·닫기와 포커스 복귀 확인                       |
+| 9    | [v6.3 · 검색과 페이징](docs/notes.md#검색과-페이징)                      | 제목 검색 후 URL로 결과 복원                                       |
+| 10   | [v6.4 · 회원과 권한](docs/notes.md#회원과-권한)                          | 두 계정으로 같은 글을 열어 수정·삭제 권한 비교                     |
 
-다음은 [실제 DB·인증 인프라와 관리자 화면](docs/notes.md#다음-계획)을 검토하는 단계입니다.
+| 11 | [v7 · 관리자 목록 기록](docs/notes.md#버전별-작업-기록) | 관리자 목록에서 검색·작성자 필터·정렬과 페이지 이동 확인 |
+
+다음 단계는 관리자 권한 연결입니다.
