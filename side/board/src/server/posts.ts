@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { Post, PostInput } from '@/post'
+import type { Member } from '@/server/auth'
 
 async function requestPosts(path: string, options?: RequestInit): Promise<Response> {
   const baseUrl = (process.env.JSON_SERVER_URL ?? 'http://127.0.0.1:3001').replace(/\/+$/, '')
@@ -35,13 +36,34 @@ export async function listPosts(): Promise<Post[]> {
   return posts.reverse()
 }
 
+export async function listPostPage(query: string, pageParam?: string) {
+  const search = query.trim().toLowerCase()
+  const pageSize = 5
+  const matches = (await listPosts())
+    .filter((post) => post.title.toLowerCase().includes(search))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  const totalPosts = matches.length
+  const totalPages = Math.ceil(totalPosts / pageSize)
+  const requestedPage = pageParam && /^\d+$/.test(pageParam) ? Number(pageParam) : 1
+  const page = Math.max(1, Math.min(requestedPage, totalPages))
+  const start = (page - 1) * pageSize
+
+  return { posts: matches.slice(start, start + pageSize), page, pageSize, totalPosts, totalPages }
+}
+
 export async function findPost(id: string): Promise<Post | undefined> {
   const response = await requestPost(id)
   return response?.json()
 }
 
-export async function createPost(input: PostInput): Promise<Post> {
-  const post = { id: randomUUID(), ...input, createdAt: new Date().toISOString() }
+export async function createPost(input: PostInput, author: Member): Promise<Post> {
+  const post = {
+    id: randomUUID(),
+    ...input,
+    createdAt: new Date().toISOString(),
+    authorId: author.id,
+    authorName: author.displayName,
+  }
   const response = await requestPosts('', jsonBody('POST', post))
   requireSuccess(response)
   return response.json()

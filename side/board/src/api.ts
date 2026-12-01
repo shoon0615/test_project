@@ -1,4 +1,5 @@
 import type { Post, PostInput } from '@/post'
+import type { SignupInput } from '@/account'
 
 const postsUrl = '/api/posts'
 
@@ -27,6 +28,18 @@ export async function savePost(input: PostInput, id?: string): Promise<Post> {
 
 export async function deletePost(id: string): Promise<void> {
   await request(postsUrl + '/' + id, { method: 'DELETE' })
+}
+
+export async function submitCredentials(action: 'login' | 'signup', credentials: SignupInput) {
+  await request('/api/auth/' + action, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(credentials),
+  })
+}
+
+export async function signOut() {
+  await request('/api/auth/logout', { method: 'POST' })
 }
 
 export function errorMessage(error: unknown): string {

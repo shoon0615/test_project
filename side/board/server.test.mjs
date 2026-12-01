@@ -33,7 +33,7 @@ test('Next.js 게시판 화면과 게시글 CRUD', { timeout: 20_000 }, async (t
   const storageUrl = `http://127.0.0.1:${port}`
   const server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-H', '127.0.0.1', '-p', '0'], {
     cwd: new URL('.', import.meta.url),
-    env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1', JSON_SERVER_URL: storageUrl },
+    env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1', JSON_SERVER_URL: storageUrl, BOARD_AUTH_DIR: join(tempDir, 'auth') },
   })
   t.after(() => server.kill())
   server.stderr.pipe(process.stderr)
@@ -53,28 +53,65 @@ test('Next.js 게시판 화면과 게시글 CRUD', { timeout: 20_000 }, async (t
   assert.match(await root.text(), /<h1>게시판<\/h1>/)
 
   const api = address + '/api/posts'
-  const write = (url, method, body) => fetch(url, {
+  const write = (url, method, body, cookie = '') => fetch(url, {
     method,
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...(cookie && { Cookie: cookie }) },
     body: JSON.stringify(body),
   })
   assert.deepEqual(await (await fetch(api)).json(), [])
-  assert.equal((await write(api, 'POST', { title: ' ', content: '본문' })).status, 400)
-  assert.equal((await fetch(api, { method: 'POST', body: '{' })).status, 400)
+  assert.equal((await write(api, 'POST', { title: '제목', content: '본문' })).status, 401)
 
-  const created = await write(api, 'POST', { title: ' 첫 글 ', content: '본문' })
+  const password = 'long-test-password'
+  const signup = address + '/api/auth/signup'
+  const login = address + '/api/auth/login'
+  assert.equal((await write(signup, 'POST', {})).status, 400)
+  const sessionCookie = (response) => response.headers.get('set-cookie').split(';')[0]
+  const registered = await write(signup, 'POST', { username: 'Alice', password, displayName: '앨리스' })
+  assert.equal(registered.status, 201)
+  assert.match(registered.headers.get('set-cookie'), /HttpOnly/i)
+  assert.match(registered.headers.get('set-cookie'), /SameSite=Lax/i)
+  assert.equal((await write(signup, 'POST', { username: 'alice', password, displayName: '중복' })).status, 409)
+  assert.equal((await write(login, 'POST', { username: 'Alice', password: 'incorrect-password' })).status, 401)
+  const signedIn = await write(login, 'POST', { username: 'ALICE', password })
+  assert.equal(signedIn.status, 200)
+  const alice = sessionCookie(signedIn)
+  const other = await write(signup, 'POST', { username: 'Bobby', password, displayName: '보비' })
+  assert.equal(other.status, 201)
+  const bob = sessionCookie(other)
+  const signedOut = await write(address + '/api/auth/logout', 'POST', undefined, sessionCookie(registered))
+  assert.equal(signedOut.status, 204)
+  assert.equal((await write(api, 'POST', { title: '제목', content: '본문' }, sessionCookie(registered))).status, 401)
+
+  assert.equal((await write(api, 'POST', { title: ' ', content: '본문' }, alice)).status, 400)
+  assert.equal((await write(api, 'POST', { title: 123, content: '본문' }, alice)).status, 400)
+  assert.equal((await write(api, 'POST', { title: '제목', content: '글'.repeat(5001) }, alice)).status, 400)
+  assert.equal((await fetch(api, { method: 'POST', headers: { Cookie: alice }, body: '{' })).status, 400)
+
+  const created = await write(api, 'POST', { title: ' 첫 글 ', content: ' 본문 ', authorId: 'spoofed' }, alice)
   assert.equal(created.status, 201)
   const post = await created.json()
   assert.equal(post.title, '첫 글')
+  assert.equal(post.content, '본문')
+  assert.equal(post.authorName, '앨리스')
+  assert.notEqual(post.authorId, 'spoofed')
   const detail = api + '/' + post.id
+  assert.equal((await write(detail, 'PUT', { title: '글'.repeat(101), content: '본문' }, alice)).status, 400)
+  assert.equal((await write(detail, 'PUT', { title: '다른 회원 수정', content: '본문' }, bob)).status, 403)
+  assert.equal((await write(detail, 'DELETE', undefined, bob)).status, 403)
+  assert.equal((await write(detail, 'DELETE')).status, 401)
+  assert.equal((await fetch(detail, {
+    method: 'DELETE', headers: { Cookie: alice, Origin: 'https://other.example' },
+  })).status, 403)
   assert.deepEqual(await (await fetch(detail)).json(), post)
   const pageUrl = address + '/posts/' + post.id
   const postPage = await fetch(pageUrl)
   assert.equal(postPage.status, 200)
   assert.match(await postPage.text(), /<h1>첫 글<\/h1>/)
+  assert.match(await (await fetch(pageUrl, { headers: { Cookie: alice } })).text(), />수정<\/button>/)
+  assert.doesNotMatch(await (await fetch(pageUrl, { headers: { Cookie: bob } })).text(), />수정<\/button>/)
   assert.match(await (await fetch(address)).text(), /첫 글/)
 
-  const updated = await write(detail, 'PUT', { title: '수정', content: '새 본문' })
+  const updated = await write(detail, 'PUT', { title: '수정', content: '새 본문', authorId: 'spoofed' }, alice)
   assert.equal(updated.status, 200)
   const edited = await updated.json()
   assert.deepEqual(edited, { ...post, title: '수정', content: '새 본문' })
@@ -86,9 +123,75 @@ test('Next.js 게시판 화면과 게시글 CRUD', { timeout: 20_000 }, async (t
   assert.deepEqual(await (await fetch(detail)).json(), edited)
   assert.match(await (await fetch(pageUrl)).text(), /<h1>수정<\/h1>/)
 
-  assert.equal((await fetch(detail, { method: 'DELETE' })).status, 204)
+  assert.equal((await write(detail, 'DELETE', undefined, alice)).status, 204)
   assert.equal((await fetch(detail)).status, 404)
   assert.equal((await fetch(pageUrl)).status, 404)
-  assert.equal((await write(detail, 'PUT', post)).status, 404)
+  assert.equal((await write(detail, 'PUT', post, alice)).status, 404)
   assert.deepEqual(await (await fetch(api)).json(), [])
+
+  await t.test('제목 검색과 페이지 이동', async () => {
+    const fixtures = Array.from({ length: 12 }, (_, index) => ({
+      id: `search-${index + 1}`,
+      title: `React 예제 ${String(index + 1).padStart(2, '0')}`,
+      content: '본문',
+      createdAt: new Date(Date.UTC(2026, 0, index + 1)).toISOString(),
+    }))
+    // 검색어가 본문에만 있는 글과 저장 순서가 날짜와 다른 글도 넣는다.
+    for (const fixture of [...fixtures].reverse().concat({
+      id: 'body-only', title: '다른 제목', content: 'react', createdAt: '2026-01-13T00:00:00.000Z',
+    })) {
+      assert.equal((await write(storageUrl + '/posts', 'POST', fixture)).status, 201)
+    }
+
+    const query = '?q=%20rEaCt%20&page=3'
+    const pageResponse = await fetch(address + '/' + query)
+    assert.equal(pageResponse.status, 200)
+    const html = await pageResponse.text()
+    assert.match(html, /React 예제 02/)
+    assert.match(html, /React 예제 01/)
+    assert.doesNotMatch(html, /React 예제 03|다른 제목/)
+    assert.match(html, /href="\/\?q=rEaCt&amp;page=2"/)
+    assert.match(html, /aria-current="page"/)
+
+    const firstPage = await (await fetch(api + '?q=react&page=0')).json()
+    assert.deepEqual(firstPage, {
+      posts: fixtures.slice(7).reverse(), page: 1, pageSize: 5, totalPosts: 12, totalPages: 3,
+    })
+    const secondPage = await (await fetch(api + '?q=react&page=2')).json()
+    assert.deepEqual(secondPage, {
+      posts: fixtures.slice(2, 7).reverse(), page: 2, pageSize: 5, totalPosts: 12, totalPages: 3,
+    })
+    const lastPage = await (await fetch(api + '?q=react&page=999')).json()
+    assert.deepEqual(lastPage, {
+      posts: fixtures.slice(0, 2).reverse(), page: 3, pageSize: 5, totalPosts: 12, totalPages: 3,
+    })
+    assert.deepEqual(await (await fetch(api + '?q=missing')).json(), {
+      posts: [], page: 1, pageSize: 5, totalPosts: 0, totalPages: 0,
+    })
+    const emptySearch = await fetch(address + '/?q=missing')
+    assert.match(await emptySearch.text(), /검색 결과가 없습니다/)
+    assert.equal((await (await fetch(api)).json()).length, 13)
+    assert.equal((await fetch(api + '/body-only')).status, 200)
+    assert.equal((await write(api + '/body-only', 'DELETE', undefined, alice)).status, 403)
+
+    for (let index = 13; index <= 50; index += 1) {
+      assert.equal((await write(storageUrl + '/posts', 'POST', {
+        id: `search-${index}`,
+        title: `React 예제 ${index}`,
+        content: '본문',
+        createdAt: new Date(Date.UTC(2026, 0, index)).toISOString(),
+      })).status, 201)
+    }
+    const firstNav = (await (await fetch(address + '/?q=react')).text()).match(/<nav[^>]*>[\s\S]*?<\/nav>/)?.[0]
+    assert.ok(firstNav?.includes('data-slot="pagination"'))
+    assert.match(firstNav, /aria-label="첫 페이지"[^>]*disabled/)
+    assert.match(firstNav, /aria-label="마지막 페이지"[^>]*href="\/\?q=react&amp;page=10"/)
+    assert.equal((firstNav.match(/data-slot="pagination-ellipsis"/g) ?? []).length, 1)
+    assert.doesNotMatch(firstNav, /aria-label="3페이지"/)
+
+    const middle = await (await fetch(address + '/?q=react&page=5')).text()
+    assert.match(middle, /aria-current="page"[^>]*aria-label="5페이지"/)
+    assert.match(middle, /aria-label="이전 페이지"[^>]*href="\/\?q=react&amp;page=4"/)
+    assert.match(middle, /aria-label="다음 페이지"[^>]*href="\/\?q=react&amp;page=6"/)
+  })
 })

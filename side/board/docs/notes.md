@@ -13,11 +13,43 @@
     - [자주 쓰는 용어와 패턴](#자주-쓰는-용어와-패턴)
   - [Next.js](#nextjs)
   - [json-server](#json-server)
+  - [React Hook Form과 Zod](#react-hook-form과-zod)
+  - [Tailwind CSS와 shadcn/ui](#tailwind-css와-shadcnui)
+  - [검색과 페이징](#검색과-페이징)
+  - [회원과 권한](#회원과-권한)
 - [다음 계획](#다음-계획)
 
 ---
 
 ## 버전별 작업 기록
+
+### 2026-11-27 · 버전 6.4 · 회원과 권한
+
+**요약** · 회원가입·로그인·로그아웃을 추가했습니다. 비회원은 목록과 상세를 읽을 수 있고, 로그인한 회원은 글을 쓰고 자기 글만 수정·삭제할 수 있습니다.
+
+**확인 방법** · `npm test`로 가입과 로그인, 세션 폐기, 비회원 쓰기 거부, 다른 회원의 수정·삭제 거부, 작성자의 CRUD를 확인합니다.
+
+### 2026-11-27 · 버전 6.3 · 검색과 페이징
+
+**요약** · 목록에서 제목을 검색하고 최신 글부터 5개씩 조회합니다. 검색어와 페이지는 URL에 남습니다.
+
+**확인 방법** · `npm test`로 제목 부분 일치, 제목과 본문의 구분, 정렬, 페이지 범위 보정과 기존 목록 API 응답을 확인합니다.
+
+### 2026-11-27 · 버전 6.2 · Tailwind CSS와 shadcn/ui
+
+**요약** · 게시판의 색상을 Tailwind 테마에 연결하고, 글쓰기·수정 폼과 화면 동작 버튼에 shadcn/ui 컴포넌트를 적용했습니다.
+
+**이유** · 검색창과 페이지 이동 버튼을 만들 때도 같은 입력란, 버튼, 테마를 재사용할 수 있습니다.
+
+**확인 방법** · 글쓰기 버튼에서 Enter로 다이얼로그를 열고 Escape로 닫습니다. 버튼에 포커스가 돌아오는지 확인합니다.
+
+### 2026-11-27 · 버전 6.1 · React Hook Form과 Zod
+
+**요약** · 글쓰기·수정 폼의 입력값, 오류, 제출 상태를 React Hook Form에서 관리합니다. 폼과 API는 같은 Zod 스키마를 씁니다.
+
+**이유** · 제목과 본문 옆에서 입력 오류를 바로 볼 수 있고, 클라이언트와 서버에서 길이 규칙을 한곳에서 관리할 수 있습니다.
+
+**확인 방법** · 빈 값으로 저장을 눌러 필드별 메시지를 확인합니다. `npm test`에서는 API가 잘못된 타입과 길이를 거부하고, 유효한 입력의 앞뒤 공백을 제거해 저장하는지 확인합니다.
 
 ### 2026-11-27 · 버전 5 · json-server 연결
 
@@ -260,6 +292,78 @@ function PostDetail() {
 
 ---
 
+### React Hook Form과 Zod
+
+**정의** · React Hook Form은 폼의 입력과 제출 상태를 관리하는 React 라이브러리입니다. Zod는 실행 중에 값의 타입과 조건을 검사하는 라이브러리입니다.
+
+> 제목·본문 입력 → `handleSubmit` → `zodResolver`로 검증 → 오류 표시 또는 API 요청 → 서버에서 `safeParse`로 검증 → 저장
+
+| 코드 | 게시판에서 하는 일 |
+| --- | --- |
+| `register('title')` | 제목 입력란을 폼에 연결합니다. |
+| `defaultValues` | 글쓰기에서는 빈 값, 수정에서는 기존 글을 초기값으로 설정합니다. |
+| `formState.errors` | 필드 아래에 입력 오류를 표시합니다. |
+| `formState.isSubmitting` | 요청이 끝날 때까지 저장 버튼을 비활성화합니다. |
+| `setError('root.server', ...)` | API 저장 오류를 폼에 표시합니다. 입력값은 유지되어 다시 제출할 수 있습니다. |
+| `trim().min(1).max(...)` | 앞뒤 공백을 제거하고 제목은 1~100자, 본문은 1~5,000자인지 검사합니다. |
+
+**실습** · 글쓰기에서 제목에 공백만 입력하고 저장을 누른 뒤 제목 옆의 메시지를 확인하세요. 제목과 본문을 입력해 저장한 후 수정 폼을 열면 저장된 값이 `defaultValues`로 채워집니다. [React Hook Form 공식 문서](https://react-hook-form.com/docs/useform), [Zod 공식 문서](https://zod.dev/)
+
+---
+
+### Tailwind CSS와 shadcn/ui
+
+**정의** · Tailwind CSS는 `flex`, `gap-3`, `text-sm` 같은 유틸리티 클래스로 스타일을 구성합니다. shadcn/ui는 프로젝트에 소스로 추가해 사용하는 공통 컴포넌트 모음입니다.
+
+> `globals.css`에서 색상 정의 → Tailwind 유틸리티에 연결 → 공통 컴포넌트 → 게시판 화면
+
+| 코드 | 게시판에서 하는 일 |
+| --- | --- |
+| `@theme inline` | 색상 변수를 `bg-primary`, `text-destructive` 같은 유틸리티에 연결합니다. |
+| `Button variant="outline"` | 목록·수정·취소처럼 보조 동작에 테두리 버튼을 사용합니다. |
+| `Input`, `Textarea`, `Label` | 글쓰기·수정의 입력란과 라벨을 구성하고 React Hook Form에 연결합니다. |
+| `DialogTrigger asChild` | 글쓰기·수정 버튼을 다이얼로그의 트리거로 쓰고, 닫힐 때 포커스를 돌려줍니다. |
+
+**실습** · `globals.css`의 `--primary` 색상을 바꾸면 글쓰기와 저장 버튼에 같이 반영됩니다. 이후 색상을 되돌리고 키보드로 다이얼로그를 열어 보세요. [Tailwind CSS 설치 가이드](https://tailwindcss.com/docs/installation/framework-guides/nextjs), [shadcn/ui 설치 가이드](https://ui.shadcn.com/docs/installation/next)
+
+---
+
+### 검색과 페이징
+
+**정의** · 검색은 제목에 검색어가 포함된 글을 고르고, 페이징은 그 결과에서 현재 페이지 분량을 가져오는 방식입니다.
+
+> 검색 제출 → `/?q=react` → Next.js의 `searchParams` → 제목 필터 → 최신순 정렬 → 한 페이지에 5개 표시
+
+- 페이지 이동 링크는 검색어를 유지합니다. 새로 검색하면 1페이지로 이동합니다. 잘못된 페이지 번호는 1페이지로, 마지막 페이지를 넘는 번호는 마지막 페이지로 보정합니다.
+- shadcn/ui `Pagination`을 사용해 처음·이전·번호·다음·마지막을 표시합니다. 페이지가 많으면 현재 페이지 주변과 양쪽 끝을 남기고 생략 구간을 점으로 표시합니다. 글을 저장하면 최신 글을 볼 수 있도록 검색 조건을 초기화하고 목록 1페이지로 돌아옵니다.
+- 검색 입력란을 목록 위에 모으고 결과와 페이지 이동을 같은 영역에 배치했습니다. 컴포넌트와 색상 선택에는 Create, 검색·목록 배치에는 Blocks를 참고했습니다. [shadcn/ui Create](https://ui.shadcn.com/create), [shadcn/ui Blocks](https://ui.shadcn.com/blocks), [Pagination](https://ui.shadcn.com/docs/components/radix/pagination)
+- `GET /api/posts`는 배열로 응답합니다. `q` 또는 `page`를 주면 화면과 같은 조회 로직을 사용해 `posts`, `page`, `pageSize`, `totalPosts`, `totalPages`를 반환합니다. 결과가 없으면 `page`는 1이고 `totalPages`는 0입니다.
+- json-server에서 게시글을 불러와 Next.js에서 검색·페이징합니다. 실제 DB로 이전할 때는 필터링과 정렬, 페이지 조회를 DB 쿼리로 옮기는 것을 검토합니다.
+
+**실습** · 같은 단어가 들어간 제목을 6개 이상 만든 뒤 해당 단어를 검색하고 **다음**을 누릅니다. 새 탭에서 그 주소를 열면 같은 결과가 나옵니다. [Next.js 검색·페이징 공식 가이드](https://nextjs.org/learn/dashboard-app/adding-search-and-pagination)
+
+---
+
+### 회원과 권한
+
+**정의** · 인증은 요청을 보낸 사람이 누구인지 확인하는 과정입니다. 인가는 그 사람이 특정 게시글을 작성하거나 수정·삭제할 수 있는지 판단하는 과정입니다.
+
+> 로그인 → 서버에서 세션 발급 → 브라우저가 쿠키 전송 → 서버가 회원 ID를 확인 → 게시글 작성자와 비교
+
+- **비회원**은 게시글 목록과 상세를 읽을 수 있습니다. 글을 쓰려면 로그인해야 합니다.
+- **회원**은 자기 글만 수정·삭제할 수 있습니다. Next.js API도 요청마다 세션과 작성자를 확인합니다.
+- **기존 글**은 `작성자 미지정`으로 표시하며 공개 조회를 유지합니다. 일반 회원은 수정·삭제할 수 없습니다.
+
+- **입력과 저장** · 회원가입 폼은 React Hook Form과 Zod를 사용합니다. 로그인 아이디는 대소문자를 구분하지 않으며, 글에는 가입 시 입력한 표시 이름을 보여 줍니다. 비밀번호는 salt를 붙여 scrypt로 해시하고, 회원과 세션은 로컬 `.board-auth/`에 저장합니다. [OWASP 비밀번호 저장 가이드](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)
+- **세션** · 브라우저는 HTTP-only 쿠키에 세션 토큰을 보관합니다. 세션은 7일 후 만료되고, 로그아웃하면 서버의 세션도 폐기합니다. [Next.js 인증 가이드](https://nextjs.org/docs/app/guides/authentication)
+- **서버 권한 검사** · 작성자 ID는 세션에서 읽습니다. 글 수정·삭제 요청마다 서버가 작성자를 확인하며, 세션이 없으면 `401`, 로그인했지만 해당 글의 작성자가 아니면 `403`을 응답합니다. [OWASP 권한 검사 가이드](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)
+
+**실습** · 회원으로 글을 쓴 뒤 시크릿 창에서 같은 주소를 엽니다. 글은 읽을 수 있고, 작성자 계정에서만 수정·삭제 버튼이 나타납니다.
+
+---
+
 ## 다음 계획
 
-게시글 검색과 페이지 나누기를 진행합니다.
+- **실제 서비스 전환** · 현재 회원·세션 파일과 json-server는 로컬 학습용입니다. 배포 단계에서 실제 DB와 운영용 인증을 선택하고 로그인 시도 제한, 계정 복구, 세션 정리를 검토합니다.
+- **공개 프로필과 탈퇴** · 탈퇴 이후 글을 유지할지, 작성자 표시와 개인정보를 어떻게 처리할지 정합니다.
+- **운영 기록** · BO에서 게시글을 숨기거나 삭제하는 기능을 추가할 때는 조치한 운영자, 시간, 대상과 사유를 남길지 정합니다.
