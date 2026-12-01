@@ -1,8 +1,13 @@
-import { credentialsSchema, signupSchema } from '@/account'
-import { authenticateMember, endSession, registerMember, startSession } from '@/server/auth'
-import { postJson } from '@/server/post-http'
-import { readJsonInput } from '@/server/read-json-input'
-import { acceptsWriteOrigin } from '@/server/request-origin'
+import { credentialsSchema, signupSchema } from '@/features/auth/model'
+import {
+  authenticateMember,
+  endSession,
+  registerMember,
+  startSession
+} from '@/features/auth/server/session'
+import { noStoreJson as postJson } from '@/common/server/json-response'
+import { readJsonInput } from '@/common/server/read-json-input'
+import { acceptsWriteOrigin } from '@/common/server/request-origin'
 
 export async function POST(request: Request, { params }: { params: Promise<{ action: string }> }) {
   if (!acceptsWriteOrigin(request)) return postJson({ error: '요청 출처를 확인해 주세요.' }, 403)
@@ -12,7 +17,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     await endSession()
     return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } })
   }
-  if (action !== 'signup' && action !== 'login') return postJson({ error: '요청을 찾을 수 없습니다.' }, 404)
+  if (action !== 'signup' && action !== 'login')
+    return postJson({ error: '요청을 찾을 수 없습니다.' }, 404)
 
   const input = await readJsonInput(request, 4 * 1024)
   if (!input.ok) return postJson({ error: input.error }, input.status)
@@ -21,11 +27,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   let member
   if (isSignup) {
     const signup = signupSchema.safeParse(input.data)
-    if (!signup.success) return postJson({ error: '아이디, 비밀번호, 표시 이름 형식을 확인해 주세요.' }, 400)
+    if (!signup.success)
+      return postJson({ error: '아이디, 비밀번호, 표시 이름 형식을 확인해 주세요.' }, 400)
     member = await registerMember(signup.data)
   } else {
     const credentials = credentialsSchema.safeParse(input.data)
-    if (!credentials.success) return postJson({ error: '아이디와 비밀번호 형식을 확인해 주세요.' }, 400)
+    if (!credentials.success)
+      return postJson({ error: '아이디와 비밀번호 형식을 확인해 주세요.' }, 400)
     member = await authenticateMember(credentials.data)
   }
   if (!member) {

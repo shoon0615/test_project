@@ -21,6 +21,9 @@
 - **Component** · React 19.3.1, shadcn/ui의 Radix UI 기반 공통 컴포넌트
 - **폼** · React Hook Form 7.92.0으로 입력값, 제출 상태, 필드 오류 관리
 - **검증** · Zod 4.6.7로 폼과 API의 검증 규칙 공유, @hookform/resolvers 7.0.9로 폼과 스키마 연동
+- **관리자 조회** · TanStack Query의 서버 Hydration·조건별 캐시·의도 기반 prefetch, 개발 모드 Query Devtools
+- **URL 상태** · nuqs의 공통 parser·serializer로 검색·필터·정렬·페이지와 브라우저 이력 관리
+- **라우트 상태** · Next.js `loading.tsx`, `error.tsx`, `global-error.tsx`, 영역별 `not-found.tsx`와 Suspense
 - **Package Manager** · npm
 - **API** · Next.js Route Handler, JSON
 - **Storage** · json-server 0.17.4와 `db.json`
@@ -36,28 +39,53 @@ side/board/
 │   ├── app/                         # Next.js 화면과 URL
 │   │   ├── layout.tsx                # 공통 화면 틀
 │   │   ├── globals.css               # 공통 스타일
-│   │   ├── page.tsx                  # / — 게시글 목록
+│   │   ├── (board)/                  # / — 게시글 목록과 로딩 경계
+│   │   ├── admin/                    # 관리자 로그인·오류·404·공급자·테마
+│   │   │   └── (protected)/          # 서버 인증 후 렌더링하는 관리자 화면
+│   │   │       ├── (list)/           # /admin — 목록·로딩·Suspense
+│   │   │       └── posts/[id]/       # /admin/posts/{id} — 관리자 상세
 │   │   ├── posts/
 │   │   │   └── [id]/page.tsx           # /posts/{id} — 게시글 상세
 │   │   └── api/posts/
 │   │       ├── route.ts              # /api/posts — 목록·작성
 │   │       └── [id]/route.ts           # /api/posts/{id} — 상세·수정·삭제
-│   ├── components/                  # 글쓰기 폼, 대화상자, 수정·삭제 버튼
-│   │   └── ui/                       # shadcn/ui 공통 컴포넌트
-│   ├── lib/utils.ts                 # Tailwind 클래스 조합 함수
-│   ├── server/                      # 입력 검사와 json-server 연결
-│   │   ├── post-http.ts
-│   │   └── posts.ts
-│   ├── api.ts                       # 화면에서 API를 호출하는 함수
-│   └── post.ts                      # 화면과 서버가 공유하는 게시글 타입과 입력 스키마
+│   ├── common/                      # 게시판에 독립적인 재사용 코드
+│   │   ├── components/              # ui·form·feedback·navigation·providers
+│   │   ├── lib/                     # HTTP 클라이언트·QueryClient·유틸리티
+│   │   └── server/                  # JSON 요청·응답·요청 출처 검사
+│   └── features/
+│       ├── posts/                   # FO 컴포넌트·모델·API·서버 저장소
+│       ├── auth/                    # 회원 폼·모델·API·서버 세션
+│       └── admin-posts/             # BO 컴포넌트·모델·URL·조회 옵션·훅·서버 조회
 ├── db.json                         # 게시글 저장 파일
 ├── components.json                 # shadcn/ui 컴포넌트 추가 설정
 ├── postcss.config.mjs               # Tailwind CSS 빌드 설정
 ├── docs/notes.md                    # 버전별 작업 기록과 학습 노트
 ├── server.test.mjs                  # 화면과 API 통합 테스트
+├── tests/                          # Playwright 브라우저·URL·캐시 회귀 검증
 ├── package.json                     # 의존성과 실행 명령
 └── tsconfig.json                    # TypeScript 설정과 @/ 경로 별칭
 ```
+
+괄호 폴더는 URL에 나타나지 않는 라우트 그룹입니다. 관리자 `(protected)/layout.tsx`가 인증을 확인한 뒤 `provider.tsx`에서 MUI·nuqs·Query 공급자를 조합합니다. QueryClient는 서버 요청별로 생성하며 브라우저에서는 보호 레이아웃이 유지되는 동안 재사용합니다. 목록의 서버 조회 결과를 Hydration으로 넘기고 이후 조건 변경은 URL과 Query 캐시로 처리합니다. 자세한 흐름과 라이브러리 선택 이유는 [학습 노트](docs/notes.md#공급자와-공통-모듈-분리)에 기록했습니다.
+
+### 리팩토링 검증
+
+**1차 리팩토링 요약** · 경로 연결(`app`), 업무별 기능(`features`), 공통 코드(`common`)를 분리했습니다. 관리자 공급자와 검색·표·페이징·조회 로직을 모듈화하고, nuqs URL 관리·서버 Hydration·의도 기반 prefetch·로딩/오류/404·폼 지연 로딩을 적용했습니다. 구조의 재사용성과 데이터 흐름을 정리한 작업이며, 별도 공통 서버·CDN 배포나 성능 개선 수치 측정은 후속 범위입니다. [전후 비교와 커밋 범위](docs/notes.md#2026-12-01--1차-리팩토링-요약)
+
+리팩토링 구현과 회귀 검증을 완료했습니다. 타입 검사, Webpack 운영 빌드, HTTP 통합 테스트 3개와 Playwright 테스트 8개(운영 브라우저 5개·개발 모드 1개·URL/캐시 2개)가 통과했습니다. FO 회원가입·로그인·작성·수정·삭제, BO 검색·정렬·필터·URL 복원, Hydration·prefetch·오류 복구·영역별 404를 확인했습니다. MUI 사용자 정의 링크의 `nativeButton={false}` 설정과 키보드 이동도 검증했습니다. FO 목록은 `(board)/loading.tsx`가 자동 Suspense 경계를 생성합니다. 검증 범위와 후속 작업은 [인수인계](docs/handoff.md#리팩토링-완료와-후속-작업)에 기록했습니다.
+
+```bash
+npm run typecheck
+npm run build
+node --test server.test.mjs
+npx playwright install --with-deps chromium
+npm run test:browser
+```
+
+브라우저 테스트는 사전에 생성한 운영 빌드를 사용하고, 임시 저장소·계정·포트를 생성한 뒤 종료합니다. 실제 `db.json`에는 기록하지 않습니다. 이 실행 환경에서 Turbopack의 자식 프로세스 포트 바인딩이 제한될 경우 `npm run build -- --webpack`으로 검증할 수 있습니다. 브라우저 의존성 설치는 최초 한 번 필요합니다.
+
+개발 모드 테스트는 별도 임시 소스에서 Turbopack을 실행해 nuqs·hydration·MUI 오류와 새로고침을 확인합니다. 장시간 실행한 개발 서버에서 adapter 오류와 HMR 연결 실패가 함께 발생하면 서버를 정상 종료한 뒤 같은 명령으로 다시 실행하고 브라우저를 새로고침합니다. 확인된 복구 과정은 [학습 노트](docs/notes.md#공급자와-공통-모듈-분리)에 기록했습니다.
 
 ### 버전별 기술 변화
 

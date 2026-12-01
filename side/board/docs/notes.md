@@ -23,6 +23,85 @@
 
 ## 버전별 작업 기록
 
+### 2026-12-01 · 1차 리팩토링 요약
+
+**목표** · v6 FO와 v7 BO의 병합 이후, 화면에 섞여 있던 공통 설정·조회·표시 코드를 역할별로 나눴습니다. 다른 서비스에서도 공통 코드를 재사용하고, Next.js의 서버 렌더링과 브라우저 캐시를 함께 관리하기 위한 정리입니다.
+
+| 영역 | 이전 | 1차 리팩토링 결과 |
+| --- | --- | --- |
+| 폴더 구조 | 루트 타입·API·컴포넌트와 서버 코드에 기능이 분산 | `app`은 경로 연결, `features/posts`·`auth`·`admin-posts`는 업무 기능, `common`은 재사용 UI·폼·공급자·유틸리티 담당 |
+| 공급자 | 관리자 목록 안에 MUI·Query 설정이 포함 | 보호 레이아웃에서 인증 후 `admin/provider.tsx`로 MUI·nuqs·Query 조합, QueryClient 생성 정책은 공통 모듈로 분리 |
+| 관리자 목록 | 한 컴포넌트에 검색·표·페이징과 조회 구성이 집중 | 검색 폼·열 설정·표·페이징·조건 링크·조회 훅·서버 조회로 분리 |
+| URL과 캐시 | 조건 파싱·주소 생성과 초기 데이터 전달을 개별 처리 | nuqs로 검색·필터·정렬·페이지 조건 공유, 동일 Query 키로 서버 Hydration과 브라우저 캐시 연결 |
+| 미리 가져오기 | 링크 이동 후 조회에 의존 | 마우스·키보드 접근 의도에 따라 API·경로 prefetch, FO 작성·수정 폼은 지연 로딩 |
+| Next.js 상태 처리 | 로딩·오류·없는 주소의 처리 범위가 불명확 | FO 목록 자동 Suspense, BO 목록 Suspense, 오류 재조회·전역 오류·FO/BO 404 분리 |
+| 인증과 서버 경계 | 화면·API의 인증 확인과 서버 코드 경계가 분산 | FO/BO 독립 인증 유지, 보호 라우트 그룹·API 권한 검사·요청 내 인증 중복 제거·`server-only` 표시 |
+| 검증 | HTTP 중심 통합 테스트 | 임시 DB 기반 브라우저·URL/캐시 테스트 추가, 개발 Turbopack의 hydration·nuqs·MUI 오류와 키보드 탐색도 확인 |
+
+**효과와 한계** · 기능 변경 시 수정할 위치와 공통 코드의 재사용 범위가 명확해졌고, 조회 조건과 캐시 규칙을 한곳에서 관리합니다. 처리 시간이나 번들 크기의 개선 수치를 측정한 것은 아닙니다. `common`은 아직 같은 프로젝트 안의 모듈이며 별도 패키지·공통 서버·CDN 배포는 후속 작업입니다. 사용하지 않는 Zustand·세션 공급자·중첩 쿼리 직렬화는 추가하지 않았습니다.
+
+**커밋 범위** · 이번 1차 정리의 코드·설정·라이브러리·테스트·README·학습 노트·인수인계를 함께 기록합니다. 사용자 로컬 게시글이 담긴 `db.json`과 게시판 밖 bkit 테스트 사본은 제외합니다. 관리자 숨김·복구와 운영 기록 등 새 업무 기능은 다음 요청에서 진행합니다. 상세 설계와 검증 근거는 아래 항목에 이어집니다.
+
+**커밋 전 재확인** · `npm run typecheck`, 소스·새 테스트·설정의 Prettier 검사와 `git diff --check`가 통과했습니다. 기존에 검증한 Webpack 운영 빌드로 HTTP 테스트 3개를 재실행했고, `npm run test:browser` 전체 8개도 개발 Turbopack 검증을 포함해 통과했습니다. 문서의 로컬 파일 링크도 확인했습니다.
+
+### 공급자와 공통 모듈 분리
+
+**개발 서버의 nuqs·hydration 오류 확인** · 장시간 실행 중인 개발 서버에서 `[nuqs] nuqs requires an adapter`가 서버 렌더링 중 먼저 발생했고, 이어서 `NuqsAdapter` 내부의 Suspense와 서버 HTML이 달라졌다는 hydration 오류가 표시됐습니다. 같은 서버에서 HMR WebSocket 연결 실패도 확인했습니다. 공급자 코드를 바꾸지 않고 기존 `npm run dev -- --hostname 0.0.0.0` 설정으로 서버를 정상 재시작한 뒤 실제 `/admin` 로그인·검색·새로고침을 확인했으며 nuqs·hydration 오류가 재현되지 않았습니다. 현재 증거는 누적된 개발 서버 상태 문제를 가리키며 정확한 내부 상태 손상 원인은 확정하지 않았습니다. SSR을 끄거나 hydration 경고를 숨기는 처리는 추가하지 않았습니다.
+
+**회귀 검증 보완** · 개발 테스트가 기존에는 MUI 경고만 수집했으므로 `pageerror`와 nuqs·hydration 콘솔 오류도 실패 조건에 추가했습니다. 실제 개발 명령과 동일한 Turbopack을 기본으로 사용하고, 목록 및 검색·정렬 URL의 새로고침을 확인합니다. `BOARD_TEST_BUNDLER=turbopack npx playwright test tests/admin-development.spec.ts`가 통과했습니다. 임시 소스가 연결하는 `node_modules`는 Turbopack의 추가 루트로 명시합니다. 필요하면 `BOARD_TEST_BUNDLER=webpack`으로 비교할 수 있습니다.
+
+**MUI 사용자 정의 링크 보완** · 초기화 `Button`과 페이지 `PaginationItem`의 `component={AdminConditionLink}`는 실제로 `<a>`를 렌더링합니다. MUI가 네이티브 버튼으로 처리하지 않도록 두 곳에 `nativeButton={false}`를 명시하고 `role="link"`로 링크 의미를 유지했습니다. 정렬 `TableSortLabel`은 이미 비네이티브 버튼을 기본으로 사용하므로 유지했습니다. 운영 테스트에 링크의 버튼 전용 속성 유무를 확인하는 회귀 검증을 추가했으며, 별도 개발 모드 테스트는 MUI 경고와 페이지 키보드 탐색·검색 초기화·정렬을 확인합니다. 개발 서버 테스트는 임시 소스 사본과 저장소를 사용해 실행 중인 로컬 서버와 충돌하지 않습니다.
+
+**FO의 Suspense 경계** · `src/app/(board)/loading.tsx`를 두면 Next.js가 목록 페이지를 자동으로 Suspense로 감쌉니다. 따라서 `page.tsx`에 `<Suspense>`가 직접 보이지 않아도 느린 서버 조회 동안 로딩 화면을 스트리밍합니다. 현재 목록과 회원 정보는 `Promise.all`로 함께 조회하며 별도 경계가 필요한 독립 영역은 없어 중복 경계를 추가하지 않습니다. 상세 페이지는 없는 게시글의 HTTP 404를 먼저 결정하도록 조회 전 스트리밍 경계를 두지 않습니다.
+
+**변경 전** · 관리자 목록 `admin-list.tsx`가 목록 표시와 QueryClient 생성, MUI 캐시와 테마 설정까지 담당했습니다. 다른 관리자 화면에서 같은 설정을 사용하려면 공급자 구성을 반복해야 했습니다.
+
+**변경 후** · `app`은 URL과 레이아웃을 조합하고, `features/posts`, `features/auth`, `features/admin-posts`는 업무별 모델·API·컴포넌트·서버 처리를 소유합니다. 공통 UI·폼·상태 표시·공급자·HTTP 처리는 `common`으로 모았습니다. shadcn의 `components.json` 별칭도 변경해 새 컴포넌트가 공통 폴더에 생성됩니다. 관리자 목록은 검색 폼·표·페이징·조회 훅을 조합하며 열 정의는 표 모듈에 둡니다.
+
+**QueryClient** · `common/lib/query-client.ts`가 생성과 재시도 설정을 담당합니다. 서버에서 매 요청 새 캐시를 만들고, 브라우저의 `QueryProvider`는 Suspense보다 위에서 `useState`로 인스턴스를 유지합니다. 보호 레이아웃을 벗어나면 공급자와 캐시도 폐기합니다. `staleTime`은 30초이며, `environmentManager.isServer()`로 서버 재시도를 끄고 4xx는 재시도하지 않습니다. 브라우저 네트워크·5xx 오류는 한 번 재시도합니다. 수정 요청은 자동 재시도하지 않습니다.
+
+**공통 경계** · `common`의 HTTP 클라이언트는 업무 URL을 모르며 상태 코드를 가진 `HttpError`와 취소 신호를 처리합니다. 실제 게시판·인증·관리자 API 경로는 각 기능의 `api.ts`에 둡니다. 재사용 UI는 게시판 타입을 참조하지 않습니다. `common/server`의 서버 전용 기능은 CDN으로 그대로 배포할 수 없으며, 추후 UI 패키지와 서버 모듈을 별도로 배포해야 합니다.
+
+**추가 방법** · 클라이언트 훅이나 브라우저 API를 쓰는 공급자는 클라이언트 컴포넌트에 두고, 필요한 경로의 `provider.tsx`에서 조합합니다. FO와 BO 모두 필요할 때만 공통 범위로 옮깁니다. 도메인에 독립적인 로직은 `common`에, 관리자 전용 설정은 `admin`에 두고, 서버 요청 간 데이터 격리와 로그인·로그아웃 및 페이지 이동 후 캐시를 확인합니다.
+
+**참고한 실제 파일** · [provider.tsx](https://github.com/shoon0615/pr_psts/blob/main/frontend/app/(default-layout)/provider.tsx), 같은 경로의 `layout.tsx`·`loading.tsx`·`error.tsx`·`not-found.tsx`, `shared/lib/react-query.ts`, `shared/components/provider/session.tsx`, `features/snack`의 query·hook·service를 확인했습니다. 공급자 조합, URL과 조회 키 공유, 서비스 분리 패턴을 적용했습니다. 원본의 `ReactQueryStreamedHydration` 사용 부분은 주석 처리되어 있습니다.
+
+#### 적용한 기능과 선택 이유
+
+| 기능 | 현재 적용과 이유 |
+| --- | --- |
+| QueryClient·QueryClientProvider·environmentManager | 공통 생성 설정과 공급자 분리, 서버/브라우저 재시도 구분, 요청별 캐시 격리 |
+| Hydration | `AdminPostsResults`에서 서버 `fetchQuery` → `dehydrate` → `HydrationBoundary`로 결과와 조회 시각 전달. 기존 `initialData` 전달을 제거하여 첫 화면 중복 요청과 오래된 초기값 문제를 줄임 |
+| ReactQueryStreamedHydration | 실험 패키지 대신 기존 안정 API인 `HydrationBoundary`와 서버 Suspense를 사용. 현재 서버 컴포넌트가 직접 조회하는 구조에서 동일 목적을 충족 |
+| Suspense·loading | FO `(board)/loading.tsx`, BO `(protected)/(list)/loading.tsx`와 목록 내부 Suspense로 느린 서버 조회 동안 상태 표시 |
+| error·global-error | 경로별 재시도와 루트 레이아웃 오류 처리. 설치된 Next.js 16.4의 `retry()`는 서버 데이터를 다시 읽으므로 오류 상태만 지우는 `reset()`과 구분 |
+| not-found | FO는 `/`, BO는 `/admin` 복귀 링크를 제공. 상세 조회는 404 판정 전에 로딩 스트림을 열지 않도록 목록에만 로딩 경계를 둠 |
+| nuqs | `NuqsAdapter`, 공통 parser·loader·serializer와 `useQueryStates` 적용. 검색·필터·정렬·페이지의 URL·브라우저 뒤로 가기·새로고침 복원 규칙 통일 |
+| qs | 현재 매개변수는 평면 문자열·정수이므로 nuqs와 `URLSearchParams`로 충분함. 중첩 필터·배열 직렬화 계약이 생기면 검토 |
+| ReactQueryDevtools | 개발 모드에서만 동적 import. `process.env.DEV` 대신 Next.js가 제공하는 `NODE_ENV`로 제어 |
+| SessionProvider | 원본은 NextAuth의 세션을 경로 변경마다 다시 조회함. 현재는 서버 쿠키 세션으로 화면·API 권한을 검사하므로 복사하지 않음. 서버 `cache()`로 레이아웃과 페이지의 관리자 세션 확인을 요청 안에서 중복 제거. 클라이언트 메뉴 등 여러 컴포넌트가 세션 표시를 공유하게 되면 별도 공개 세션 DTO와 공급자 검토 |
+| 지연 로딩 | FO 글쓰기·수정 폼을 `next/dynamic`으로 분리해 대화상자를 열 때 로드 |
+| 서버 경계 | 저장소·회원 세션·관리자 인증에 `server-only` 적용, 관리자 페이지 검색 엔진 색인 방지 |
+
+#### 조회와 prefetch 흐름
+
+1. `/admin` 진입 시 보호 레이아웃과 페이지에서 관리자 세션을 검사합니다. 세션 확인은 요청 내부에서만 재사용하고 API도 매번 검증합니다.
+2. 서버에서 URL을 파싱하고 게시글을 조회하여 Query 캐시를 hydrate합니다. 서버 조회에는 `fetchQuery`를 사용해 실패가 오류 경계로 전달되게 합니다. `prefetchQuery`는 오류를 삼키므로 최초 필수 조회에는 사용하지 않습니다.
+3. 검색 폼의 초안은 RHF가 관리하며 제출 시 Zod로 검사합니다. nuqs는 `history: 'push'`, `shallow: true`로 URL을 바꾸고, Query는 변경된 조건의 API만 조회합니다. RSC를 함께 요청하는 이중 조회를 피합니다. 검색·정렬 변경은 첫 페이지로 돌아갑니다.
+4. BO 페이지·정렬·초기화 링크에 마우스를 올리거나 키보드 포커스를 주면 같은 query options로 `prefetchQuery`합니다. 클릭하면 신선한 캐시를 재사용합니다. 수정 키 클릭과 새 탭은 일반 링크 동작을 유지합니다.
+5. FO 목록의 상세·페이지 링크와 BO 상세 링크는 공통 `IntentLink`가 Next.js 경로 prefetch를 활성화합니다. 화면에 있는 모든 글을 미리 읽는 대신 접근 의도가 있는 경로만 읽습니다. Next.js 경로 prefetch는 운영 빌드에서 검증합니다.
+6. 조회 중 표시·실패 재시도·빈 결과를 제공하며, 401/403이면 관리자 목록을 숨기고 로그인 링크를 표시합니다. 관리자 로그아웃은 서버 세션 종료 후 문서를 다시 열어 브라우저 캐시도 정리합니다.
+
+FO는 서버 렌더링과 기본 GET 검색을 유지하므로 Query 캐시를 중복 도입하지 않았습니다. 폼의 변경 결과는 기존 `router.refresh()`로 반영합니다. 낙관적 수정, 전역 Zustand, 별도 SessionProvider는 실제 공유 상태·수정 API 요구가 생겼을 때 도입합니다.
+
+**참고 문서** · [TanStack 서버 Hydration](https://tanstack.com/query/latest/docs/framework/react/guides/advanced-ssr), [nuqs 서버 파서](https://nuqs.dev/docs/server-side), [nuqs URL 이력과 shallow 옵션](https://nuqs.dev/docs/options). Next.js의 로딩·오류·경로 사전 조회 동작은 설치된 `node_modules/next/dist/docs`에서도 확인했습니다.
+
+**최종 검증 · 2026-12-01** · `npm run typecheck`, `npm run build -- --webpack`, `node --test server.test.mjs`의 3개 테스트가 통과했습니다. Playwright는 `npx playwright test tests/board.spec.ts tests/query.spec.ts`의 운영 브라우저 시나리오 5개·URL/캐시 검증 2개와 `npx playwright test tests/admin-development.spec.ts`의 개발 모드 1개, 총 8개를 통과했습니다. 최초 Hydration 중복 요청 방지, prefetch 캐시 재사용, 검색·정렬·작성자 필터, 뒤로 가기·새로고침, 인증 만료 시 데이터 숨김, 로그아웃 후 접근 제한, 서버 오류 재조회·스트리밍 로딩, 모바일 표시, FO·BO 상세 및 미등록 관리자 주소의 404를 확인했습니다. FO 회원가입·로그인·지연 로딩 폼의 작성·수정·삭제와 저장 실패 시 입력 보존, 개발 모드의 MUI 경고 부재·링크 속성·키보드 탐색도 검증했습니다. 모든 테스트는 임시 DB·계정·포트를 사용하며 사용자 `db.json`은 변경하지 않습니다.
+
+**실패 원인과 보완** · 중단 당시 실패했던 두 테스트는 MUI 정렬 요소의 실제 접근성 역할이 `button`인데 `link`로 찾았던 문제와, 앱 오류 선택자가 Next.js route announcer까지 선택했던 문제였습니다. 실제 역할로 조회하고 `main` 영역의 오류로 범위를 좁혀 전체 동작을 다시 검증했습니다. 미등록 `/admin/*` 주소도 BO의 404와 관리자 복귀 링크를 사용하도록 보완했습니다.
+
+**환경과 후속 작업** · Chromium과 시스템 라이브러리를 설치하고 최종 코드로 운영 빌드를 다시 생성했습니다. 기본 Turbopack은 이 실행 환경의 자식 프로세스 포트 바인딩 제한으로 완료하지 못해 Webpack으로 검증했습니다. `src`의 TypeScript/TSX와 새 테스트·설정은 Prettier 검사를 통과했습니다. 기존 `server.test.mjs` 등의 전체 포맷 차이는 별도 정리 대상으로 남깁니다. 이번 변경은 1차 리팩토링 커밋 범위에 포함하며 실제 로컬·원격 상태는 `git status --short --branch`로 확인합니다. 관리자 숨김·복구, 공개 상태 필터·운영 기록과 실제 DB·운영 인증은 별도 요청 시 진행합니다.
+
 ### 2026-12-01 · 관리자 로그인 이동 주소 수정
 
 **변경** · 관리자 로그인 성공·실패와 로그아웃 응답이 접속 주소의 호스트를 포함한 절대 URL 대신 같은 사이트의 상대 경로를 반환합니다. 브라우저가 처음 접속한 주소를 기준으로 이동하므로 `0.0.0.0`으로 서버를 실행해도 내부 수신 주소가 이동 대상이 되지 않습니다.
@@ -37,7 +116,7 @@
 
 **실습** · 개발 서버에서 `/admin`을 열고 테스트 계정 `admin` / `admin1234`로 로그인합니다. IP 제한은 아직 없으며 실제 운영 인증과 IP 제한은 별도 검토합니다.
 
-**검증** · 임시 계정으로 관리자 로그인·로그아웃, 비회원·일반 회원의 직접 접근 제한과 기존 게시판 기능을 `npm test`로 확인했습니다. FO·BO 화면의 브라우저 검증은 남았습니다.
+**검증** · 임시 계정으로 관리자 로그인·로그아웃, 비회원·일반 회원의 직접 접근 제한과 기존 게시판 기능을 `npm test`로 확인했습니다. 이후 공급자 리팩토링의 Playwright 회귀 검증에서 FO·BO 브라우저 흐름도 확인했습니다.
 
 [계획](01-plan/features/bo-admin-access.plan.md) · [설계](02-design/features/bo-admin-access.design.md) · [분석](03-analysis/bo-admin-access.analysis.md) · [완료 보고](04-report/bo-admin-access.report.md)
 
@@ -163,7 +242,7 @@
 
 ### 2026-11-27 · 버전 2 · TypeScript 적용
 
-**요약** · 화면과 서버 코드를 TypeScript로 바꿨다. 두 곳에서 [게시글 타입](../src/post.ts)을 공유한다.
+**요약** · 화면과 서버 코드를 TypeScript로 바꿨다. 두 곳에서 [게시글 타입](../src/features/posts/model.ts)을 공유한다.
 
 **자세히** · 제목·본문과 서버가 붙이는 ID·작성일을 타입으로 표현했다. npm으로 컴파일러를 설치하고 빌드와 실행을 한 명령으로 묶었다.
 
@@ -247,9 +326,9 @@ JSON 응답
 
 - **화면 상태 표현** · `'loading' \| 'success' \| 'error'`처럼 리터럴 유니언으로 가능한 상태를 정하고, 상태에 따라 로딩·결과·오류 메시지를 표시합니다.
 - **외부 데이터 검사** · API에서 받은 값은 `unknown`으로 다루고 `typeof`나 `in`으로 확인합니다. 타입을 붙이는 것만으로는 도착한 JSON의 형태가 검증되지 않습니다.
-- **타입 공유** · 여러 파일에서 쓰는 타입은 한곳에 두고 `import type`으로 가져옵니다. 이 게시판에서는 화면과 서버가 [post.ts](../src/post.ts)의 타입을 공유합니다.
+- **타입 공유** · 여러 파일에서 쓰는 타입은 한곳에 두고 `import type`으로 가져옵니다. 이 게시판에서는 화면과 서버가 [model.ts](../src/features/posts/model.ts)의 타입을 공유합니다.
 
-**실습** · `post.ts`에 `const example: PostInput = { title: 123, content: '본문' }`을 추가해 `npm run typecheck`를 실행하세요. 제목을 문자열로 바꿔 통과하는지 확인하고 실습 줄을 지웁니다. [HEROPY · 한눈에 보는 타입스크립트](https://www.heropy.dev/p/WhqSC8)
+**실습** · `src/features/posts/model.ts`에 `const example: PostInput = { title: 123, content: '본문' }`을 추가해 `npm run typecheck`를 실행하세요. 제목을 문자열로 바꿔 통과하는지 확인하고 실습 줄을 지웁니다. [HEROPY · 한눈에 보는 타입스크립트](https://www.heropy.dev/p/WhqSC8)
 
 ### npm과 설정 파일
 
@@ -334,7 +413,7 @@ function PostDetail() {
 
 **왜 CRA 대신 Vite인가요?** React 팀은 2025년 2월 새 프로젝트에서 Create React App(CRA) 사용을 권장하지 않는다고 발표했습니다. CRA는 예전 프로젝트를 읽을 때 참고하고, 이번에는 React 팀이 전환 대상으로 안내한 빌드 도구 중 Vite를 사용합니다. [React 팀의 CRA 공식 안내](https://react.dev/blog/2025/02/14/sunsetting-create-react-app)
 
-**실습** · 글을 하나 저장하고 개발자 도구의 **Network** 탭에서 `POST /api/posts`를 확인합니다. 그다음 [PostForm.tsx](../src/components/PostForm.tsx)에서 입력을 담는 `useState`와 저장에 성공했을 때 부모에게 알리는 `onSave`를 찾아보세요.
+**실습** · 글을 하나 저장하고 개발자 도구의 **Network** 탭에서 `POST /api/posts`를 확인합니다. 그다음 현재 [post-form.tsx](../src/features/posts/components/post-form.tsx)에서 입력을 관리하는 `useForm`·`register`와 저장에 성공했을 때 부모에게 알리는 `onSave`를 찾아보세요. v3의 입력 상태 관리는 이후 React Hook Form으로 전환했습니다.
 
 ### Next.js
 
@@ -349,10 +428,10 @@ function PostDetail() {
 | 파일 | 이 게시판에서 하는 일 |
 | --- | --- |
 | [layout.tsx](../src/app/layout.tsx) | 모든 페이지에 공통으로 적용할 HTML 틀과 CSS를 설정합니다. |
-| [page.tsx](../src/app/page.tsx) | `/`에서 글 목록을 보여줍니다. |
+| [page.tsx](../src/app/%28board%29/page.tsx) | `/`에서 글 목록을 보여줍니다. |
 | [posts/[id]/page.tsx](../src/app/posts/%5Bid%5D/page.tsx) | `/posts/{id}`의 ID를 `params`에서 꺼내 상세 글을 보여줍니다. |
 | [api/posts/route.ts](../src/app/api/posts/route.ts) | `GET`으로 목록을 반환하고, `POST`로 글을 작성합니다. |
-| [PostForm.tsx](../src/components/PostForm.tsx) | `'use client'`로 표시한 폼입니다. 입력 상태와 저장 이벤트를 처리합니다. |
+| [post-form.tsx](../src/features/posts/components/post-form.tsx) | `'use client'`로 표시한 폼입니다. 입력 상태와 저장 이벤트를 처리합니다. |
 
 **서버와 클라이언트 컴포넌트** · 목록과 상세 페이지는 서버에서 글을 읽습니다. 입력 상태나 버튼 클릭은 클라이언트 컴포넌트가 브라우저에서 처리합니다. 상세 페이지처럼 없는 글을 만났을 때는 `notFound()`로 404 화면을 표시합니다. [Next.js · 서버와 클라이언트 컴포넌트](https://nextjs.org/docs/app/getting-started/server-and-client-components)
 

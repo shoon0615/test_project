@@ -5,5 +5,7 @@ node_modules
 .codex
 .board-auth
 package-lock.json
+test-results
+playwright-report
 db.json
 docs/.pdca-status.json

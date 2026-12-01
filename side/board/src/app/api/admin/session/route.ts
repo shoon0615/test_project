@@ -1,8 +1,15 @@
-import { acceptsWriteOrigin } from '@/server/request-origin'
-import { endAdminSession, startAdminSession, verifyAdminCredentials } from '@/features/admin-posts/server/admin-access'
+import { acceptsWriteOrigin } from '@/common/server/request-origin'
+import {
+  endAdminSession,
+  startAdminSession,
+  verifyAdminCredentials
+} from '@/features/admin-posts/server/admin-access'
 
 function redirectTo(path: string) {
-  return new Response(null, { status: 303, headers: { Location: path, 'Cache-Control': 'no-store' } })
+  return new Response(null, {
+    status: 303,
+    headers: { Location: path, 'Cache-Control': 'no-store' }
+  })
 }
 
 export async function POST(request: Request) {
@@ -14,7 +21,11 @@ export async function POST(request: Request) {
   }
   const username = form.get('username')
   const password = form.get('password')
-  if (typeof username !== 'string' || typeof password !== 'string' || !verifyAdminCredentials(username, password)) {
+  if (
+    typeof username !== 'string' ||
+    typeof password !== 'string' ||
+    !verifyAdminCredentials(username, password)
+  ) {
     return redirectTo('/admin/login?error=1')
   }
   const protocol = request.headers.get('x-forwarded-proto') ?? new URL(request.url).protocol

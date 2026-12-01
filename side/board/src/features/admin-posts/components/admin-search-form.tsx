@@ -1,14 +1,15 @@
 'use client'
 
-import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { FormProvider, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import { FormSelectField } from '@/common/components/form/form-select-field'
 import { FormTextField } from '@/common/components/form/form-text-field'
-import { conditionsUrl, filterSchema, type Conditions, type Filters } from '../query'
+import { filterSchema, type Filters } from '../model'
+import { useAdminConditions } from '../hooks/use-admin-conditions'
+import { AdminConditionLink } from './admin-condition-link'
+import { loadConditions } from '../search-params'
 
 const authorOptions = [
   { value: 'all', label: '전체' },
@@ -17,8 +18,8 @@ const authorOptions = [
 ] as const
 
 /** URL의 검색 조건을 폼에 반영하고 제출 시 첫 페이지로 이동합니다. */
-export function AdminSearchForm({ conditions }: { conditions: Conditions }) {
-  const router = useRouter()
+export function AdminSearchForm() {
+  const { conditions, setConditions } = useAdminConditions()
   const form = useForm<Filters>({
     resolver: zodResolver(filterSchema),
     values: { q: conditions.q, author: conditions.author }
@@ -30,7 +31,7 @@ export function AdminSearchForm({ conditions }: { conditions: Conditions }) {
         component="form"
         role="search"
         onSubmit={form.handleSubmit((filters) =>
-          router.push(conditionsUrl({ ...conditions, ...filters, page: 1 }))
+          setConditions({ ...conditions, ...filters, page: 1 })
         )}
         sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, my: 2.5 }}
       >
@@ -52,7 +53,12 @@ export function AdminSearchForm({ conditions }: { conditions: Conditions }) {
           검색
         </Button>
         {(conditions.q || conditions.author !== 'all') && (
-          <Button component={Link} href="/admin">
+          <Button
+            component={AdminConditionLink}
+            nativeButton={false}
+            role="link"
+            conditions={loadConditions({})}
+          >
             초기화
           </Button>
         )}

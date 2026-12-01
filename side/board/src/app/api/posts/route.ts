@@ -1,6 +1,6 @@
-import { postJson, readPostInput } from '@/server/post-http'
-import { requirePostMember } from '@/server/post-access'
-import { createPost, listPostPage, listPosts } from '@/server/posts'
+import { postJson, readPostInput } from '@/features/posts/server/http'
+import { requirePostMember } from '@/features/posts/server/access'
+import { createPost, listPostPage, listPosts } from '@/features/posts/server/repository'
 
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams
