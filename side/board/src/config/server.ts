@@ -8,6 +8,8 @@ export function getServerConfig() {
   const development = process.env.NODE_ENV === 'development'
   const authDirectory = environment.BOARD_AUTH_DIR ?? join(process.cwd(), '.board-auth')
   return {
+    storage: environment.BOARD_STORAGE,
+    databaseUrl: environment.DATABASE_URL,
     storageUrl: environment.JSON_SERVER_URL.replace(/\/+$/, ''),
     authDirectory,
     adminSessionDirectory:

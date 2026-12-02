@@ -1,0 +1,97 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["board"]
+}
+
+enum Visibility {
+  public
+  hidden
+  @@schema("board")
+}
+
+model Member {
+  id                 String @id
+  username           String @unique @db.VarChar(24)
+  displayName        String @db.VarChar(24)
+  salt               String
+  passwordHash       String
+  passwordAlgorithm  String @default("scrypt")
+  passwordParameters Json
+  createdAt          DateTime @default(now()) @db.Timestamptz(3)
+  posts              Post[]
+  sessions           MemberSession[]
+  @@schema("board")
+}
+
+model MemberSession {
+  tokenDigest String @id
+  memberId    String
+  member      Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  expiresAt   DateTime @db.Timestamptz(3)
+  @@index([memberId])
+  @@index([expiresAt])
+  @@schema("board")
+}
+
+model AdminIdentity {
+  id       String @id @default(uuid())
+  username String @unique
+  sessions AdminSession[]
+  events   ModerationEvent[]
+  @@schema("board")
+}
+
+model AdminSession {
+  tokenDigest String @id
+  adminId     String
+  admin       AdminIdentity @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  expiresAt   DateTime @db.Timestamptz(3)
+  @@index([adminId])
+  @@index([expiresAt])
+  @@schema("board")
+}
+
+model Post {
+  id         String @id
+  title      String @db.VarChar(100)
+  content    String @db.VarChar(5000)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  authorId   String?
+  author     Member? @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  authorName String?
+  visibility Visibility @default(public)
+  revision   Int @default(0)
+  events     ModerationEvent[]
+  @@index([visibility, createdAt, id])
+  @@index([authorId])
+  @@schema("board")
+}
+
+model ModerationEvent {
+  id           String @id
+  postId       String?
+  post         Post? @relation(fields: [postId], references: [id], onDelete: SetNull)
+  targetPostId String
+  actorId      String?
+  admin        AdminIdentity? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  actor        String
+  visibility   Visibility
+  reason       String @db.VarChar(500)
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  postRevision Int
+  @@index([postId, postRevision])
+  @@index([actorId])
+  @@schema("board")
+}
+
+model ImportBatch {
+  fingerprint String @id
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  counts      Json
+  @@schema("board")
+}

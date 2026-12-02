@@ -8,7 +8,11 @@ import { join } from 'node:path'
 import jsonServer from 'json-server'
 
 /** 실제 로컬 db.json과 세션을 건드리지 않는 임시 테스트 서버입니다. */
-export async function startTestServer({ development = false, bundler = 'turbopack' } = {}) {
+export async function startTestServer({
+  development = false,
+  bundler = 'turbopack',
+  databaseUrl
+} = {}) {
   const directory = await mkdtemp(join(tmpdir(), 'board-browser-'))
   const project = fileURLToPath(new URL('..', import.meta.url))
   const serverDirectory = development ? join(directory, 'project') : project
@@ -74,6 +78,8 @@ export async function startTestServer({ development = false, bundler = 'turbopac
       detached: process.platform !== 'win32',
       env: {
         ...process.env,
+        BOARD_STORAGE: databaseUrl ? 'postgres' : 'json',
+        DATABASE_URL: databaseUrl,
         JSON_SERVER_URL: storageUrl,
         BOARD_AUTH_DIR: join(directory, 'auth'),
         BOARD_ADMIN_AUTH_DIR: join(directory, 'admin-auth'),

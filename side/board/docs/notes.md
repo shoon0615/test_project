@@ -23,7 +23,98 @@
 
 ## 버전별 작업 기록
 
+### v9.6 커밋 전 최종 확인
+
+사용자가 현재까지 작업의 commit을 요청했고, 기존 작업 규칙에 따라 push도 포함합니다. v9.1~v9.6을 현재 완료 버전 v9.6으로 묶습니다. 사용자 db.json·로컬 환경변수·CA·인증 파일·백업·외부 bkit 사본은 제외합니다.
+
+전체 브라우저 검사에서 동일 전체 검색1건이 API 요청 없이 실패했습니다. 단독 반복6회는 통과했지만 성공으로 덮지 않았습니다. 스크립트를 차단한 초기 화면에서도 검색 버튼이 활성화되는 것을 별도 Red로 확인했고, React Hook Form의 isReady 이후 활성화하도록 보완했습니다. 초기화 전 비활성/준비 후 활성화와 전체 회귀24개가 최종 통과했습니다. 최신 npm test의 빌드·HTTP3개, lint·형식/공백 검사도 통과했습니다. 앞서 격리 PostgreSQL12개도 통과했습니다. 이는 최초 실패의 모든 내부 타이밍을 단정하는 분석은 아닙니다.
+
+다음 단계는 Spring Boot API 연결입니다. 화면과 Next API 계약을 유지하는 연결 경계, 서버 간 검증 가능한 인증 전달, Spring의 인가 책임, DB/schema 소유와 migration 관리자를 설계합니다. 이후 Docker PostgreSQL+NestJS 연결 요구도 유지합니다. 두 백엔드의 버전 번호와 세부 구현은 아직 확정하지 않습니다.
+
+### v9.6 · Prisma 예제 비교와 연결 수명 점검
+
+HEROPY 글과 현재 Prisma 연결·CLI·스키마·역할·게시글/인증 저장소·이관·API·조회 캐시 흐름을 대조했습니다. 예제와 같은 Client 재사용 목적은 유지하며, JSON 모드와 독립 테스트/CLI 때문에 지연 factory를 유지합니다. 개발에만 global 저장하는 코드가 유일한 정답은 아니므로 단순 스타일 변경은 하지 않습니다.
+
+실제로 재현한 세 부분을 보완했습니다. pg 연결/풀 대기10초, 공유 Client의 다른 DB 주소 조용한 재사용 거부, 회원 세션의 비밀번호 열 미조회입니다. 무응답 TCP·잘못된 주소 재사용·실제 세션 SQL의 hash 조회를 Red로 확인했습니다. 마지막 항목은 원래 공개 응답에 hash가 유출됐다는 의미가 아니라 불필요하게 DB에서 읽던 데이터 범위를 줄인 것입니다. max3과 현재 인증·API·migration은 유지하며 성능 향상 수치를 주장하지 않습니다.
+
+[초보자용 비교 설명](temp/prisma-review-guide.md) · [설계·검증 계획](02-design/features/board-database-review.design.md). 최종 빌드(TypeScript 포함)·lint·형식/공백·문서 로컬 링크 검사, 격리 DB12개와 기존 브라우저/조회12개가 모두 통과했습니다. 독립 리뷰에서도 추가 수정이 필요한 결함은 없었습니다. Supabase는 읽기 전용 연결·20글/2회원 조회를 확인했으며 사용자 데이터와 schema는 변경하지 않았습니다. bkit pre/post-write와 Superpowers의 비교 설계·실패 재현·최종 검증·리뷰 절차를 사용했습니다. 이전 전역 Client가 남은 개발 서버는 한 번 재시작합니다.
+
+### v9.5 · 관리자 전체 검색·페이지 최신 조회 보완
+
+**원인** · DB 저장 문제가 아니라 브라우저 조회 캐시 문제였습니다. 같은 전체 조건으로 검색하면 URL이 같아 조회가 다시 시작되지 않았고, 이미 방문한 페이지는 공통 30초 캐시를 재사용했습니다. HTTP의 `no-store`는 React Query의 메모리 캐시까지 지우지 않습니다.
+
+**수정** · 검색·페이지·정렬·초기화처럼 사용자가 명시적으로 조회하면 그 조건만 `fetchQuery`의 `staleTime: 0`으로 재검증합니다. 먼저 요청을 시작하고 URL을 바꾸므로 진행 중인 요청을 공유합니다. 기존 hydration·hover/focus prefetch·새 탭 링크는 유지합니다. 서버 결과가 도착하기 전에는 기존 캐시와 갱신 중 안내가 표시될 수 있으며, DB 변경을 클릭 없이 실시간 구독하는 기능은 아닙니다.
+
+**검증** · 임시 서버와 변경된 API 응답을 이용해 같은 조건 검색·페이지 재방문 두 실패를 먼저 재현했습니다. 사용자 원본 DB는 변경하지 않았습니다. 수정 후 두 재현 테스트와 검색·정렬·뒤로 가기·실패 재시도·인증 만료·운영 처리 등을 포함한 브라우저/조회 테스트 12개가 모두 통과했습니다. 최종 빌드(TypeScript 검사 포함)·lint·변경 코드 Prettier도 통과했습니다. 조회 오류 메시지 중복 문제를 회귀 검사에서 찾아 수정했으며, 별도 리뷰에서도 추가 문제는 없었습니다. bkit pre/post-write와 Superpowers 디버깅·TDD·검증·리뷰 절차를 사용했습니다.
+
+### v9 · Prisma와 PostgreSQL 저장 구현
+
+**현재 상태** · 기존 인증을 유지하는 설계를 승인받아 Prisma DB 저장 모드를 구현했습니다. Supabase CA 인증서를 지정해 실제 Prisma 연결·migration·원본 이관을 검증했습니다. 앱 계정은 DML만 허용하며 migration 관리자 계정과 분리했습니다. 게시글 15개·회원 2개·운영 이력 3개·유효 세션을 보존했고, 백업을 별도 임시 PostgreSQL에 복원했습니다. 신규 환경 예시는 JSON이며 이 작업 환경의 `.env.local`은 `BOARD_STORAGE=postgres`로 전환했습니다. 실행 중인 서버는 재시작해야 새 설정이 반영됩니다. [진행 분석](03-analysis/board-database.analysis.md)에 증거와 제한을 대조합니다.
+
+| 단계 | 초보 개발자가 이해할 변화                       | 이번에 구현한 내용                                                          |
+| ---- | ----------------------------------------------- | --------------------------------------------------------------------------- |
+| v9.1 | JSON 파일 대신 표와 관계로 데이터를 저장할 준비 | Prisma 7.10.1·pg, board 스키마·migration, 환경/TLS 검사, Client 생성        |
+| v9.2 | 필요한 글만 DB에서 찾아 가져오기                | SQL 검색·정렬·페이징·count, 공개 DTO, 숨김/복구·이력의 한 트랜잭션          |
+| v9.3 | 서버가 여러 대여도 같은 로그인 상태 확인        | scrypt·쿠키 수명 유지, 회원/관리자 신원·세션 DB 저장과 만료·폐기            |
+| v9.4 | 기존 데이터를 잃지 않고 옮기기                  | 원본 dry-run, 백업·명시적 대상, 작성자/해시/시각 보존, 재실행·충돌 rollback |
+
+**흐름으로 이해하기** · 글 저장 버튼을 누르면 브라우저가 기존 Next.js API로 보냅니다. 서버가 로그인·작성자·입력을 검사하고 Prisma가 PostgreSQL에 저장합니다. DB 모드라도 브라우저가 DB 비밀번호를 알거나 Supabase에 직접 SQL을 보내지 않습니다. Supabase Auth로 로그인 체계를 교체하지 않았습니다.
+
+**파일을 찾아보는 순서** · `prisma/schema.prisma`는 표의 설계도, `prisma/migrations/`는 설계를 DB에 적용할 기록, `src/common/server/database.ts`는 연결 도구, `src/domain/posts/server/postgres-repository.ts`는 글 저장·조회, `src/domain/auth/server/postgres-auth.ts`는 회원·세션 저장입니다. 기능 UI/API·Query의 책임은 유지했습니다. 이 분리는 [Bulletproof React](https://github.com/alan2207/bulletproof-react/tree/master/apps/nextjs-app/src)를 참고했고 설명 순서는 [HEROPY 글](https://www.heropy.dev/p/bCffI2)을 참고했습니다. Prisma 최신 태그가 RC를 가리켜도 따라가지 않고 호환된 7.10.1로 고정했습니다.
+
+**실습** · README의 연결 설정을 읽고 `npm run db:validate`로 schema를 검사합니다. `npm run db:import`는 원본의 건수·연결을 읽기만 하는 dry-run입니다. 이번 사용자 원본에서는 게시글15·회원2·이력3을 확인했습니다. `.board-auth`의 파일명이 로그인 ID이므로 JSON 내용만 복사하면 안 됩니다. 실제 적용은 백업과 대상 확인 후 `--apply --target DB_HOST/DB_NAME`으로 수행합니다. 세션 파일이 바뀐 재이관은 조용히 생략하지 않고 충돌로 중지합니다.
+
+**왜 트랜잭션인가** · 숨김 상태만 바뀌고 이력이 저장되지 않으면 운영 근거가 끊깁니다. 상태·revision·이력 저장을 하나로 묶어 모두 성공하거나 모두 되돌립니다. 같은 revision으로 두 연결이 동시에 변경하면 하나만 성공합니다. 글 삭제 후 이력은 별도로 보존하고 공개 API에는 운영 필드를 내보내지 않습니다.
+
+**테스트와 도구** · 로컬 PostgreSQL17에서 실제 저장소·세션·이관·동시성·실패 rollback을 검증했습니다. DB 브라우저 테스트는 Chromium → Next API → Prisma → PostgreSQL 전체 경로와 다른 Next 서버의 공유 세션을 검증합니다. `bash scripts/test-database.sh`는 새 임시 DB 생성·migration·앱 최소 권한/RLS 설정·테스트 후 자신이 만든 컨테이너만 정리합니다. 실행 전 운영 빌드가 필요합니다. 이것은 이후 NestJS API 연결 단계의 완료가 아닙니다.
+
+**리뷰에서 발견한 차이** · 원격 TLS 미지정, 재이관 세션 변경 누락, SQL btrim과 JavaScript trim의 차이를 별도 에이전트가 찾았습니다. 세 결함을 실패 테스트로 재현한 뒤 수정했습니다. 원격 URL은 verify-full을 요구하고, 세션 원본도 fingerprint에 포함하며, 작성자 필터에는 JS 공백 문자 집합을 적용했습니다. 한국어/영문 제목 fixture도 현재 ko 정렬 계약과 대조했습니다.
+
+**실제 절차** · bkit 로컬 핸들러로 Plan/Design을 완료하고 Do 이후 중간 Check를 실행했습니다. 자동 코드 분석기가 결과를 증명한 것이 아니라 분석 템플릿·상태를 받아 실제 코드를 수동 대조했습니다. 초기 모든 쓰기 전에 pre-write를 호출한 것은 아니며 주요 변경 후 post-write와 후속 수정 전 pre-write를 수행했습니다. Superpowers 실행 계획·TDD·디버깅·독립 리뷰·완료 전 검증을 적용했습니다. 사용자 승인 범위에 따라 현재 feature 폴더에서 직접 구현했고 commit/push는 하지 않았습니다.
+
+**최종 실행 결과** · schema validate·타입·린트·변경 파일 포맷·공백 검사가 통과했습니다. 기본 `npm test`도 이번 승인된 실행 환경에서는 Turbopack 빌드와 HTTP3이 통과했고 Webpack 운영 빌드도 별도로 확인했습니다. 최종 Playwright20과 새 DB 생성/정리 스크립트의 실제 PostgreSQL9 테스트가 통과했습니다. 초기 DB 브라우저 UI 대기 실패와 빌드 중 관리자 입력창 대기 실패는 분석에 남겼고, 완성된 빌드에서 순차 재실행해 통과했습니다. 테스트 컨테이너는 이번에 생성한 것만 정리했습니다. 설치 환경 차이를 고려해 과거 Turbopack 제한 기록을 삭제하거나 과거에도 통과했다고 바꾸지 않습니다.
+
+**남은 연결과 제한** · Supabase DB 비밀 설정, 원격 migration·최소 권한 로그인 역할, 실제 원본 이관과 백업 복원 연습이 남았습니다. Prisma 도입으로 새로 보고된 Effect high는 호환 패치3.22.6으로 해소했고 기존 concurrently/shell-quote critical2는 별도 검토 대상으로 남습니다. 원격 연결·이관·배포나 전체 v9 완료라고 과장하지 않습니다. 이후 Spring Boot/PostgreSQL, Docker PostgreSQL/NestJS, 기존 v10 배포·v11 테스트 계획을 유지합니다.
+
+### v9 준비 · 참고 자료와 DB 전환 계획
+
+**요청과 목표** · 사용자가 bkit·Superpowers를 함께 활용하고 선호하는 프로젝트와 블로그를 기준으로 DB 전환을 진행하길 요청했습니다. [기능 계획](01-plan/features/board-database.plan.md)을 작성했습니다. v9는 설계 준비에 착수한 상태이며 실제 DB가 연결됐다는 뜻은 아닙니다.
+
+**용어와 흐름** · PostgreSQL은 데이터를 저장하는 DB입니다. Supabase는 PostgreSQL을 제공하는 서비스이며 Auth·Storage 등도 제공하지만 이번에 모두 사용한다고 결정하지 않았습니다. Prisma는 TypeScript로 DB 조회·저장을 작성하고 스키마·migration을 관리하는 도구입니다. 권장 흐름은 `FO·BO 화면 → Next.js 서버의 인증·정책 검사 → Prisma → Supabase PostgreSQL`입니다. DB 연결 비밀은 서버에만 둡니다.
+
+**구조 참고** · [Bulletproof React Next.js src](https://github.com/alan2207/bulletproof-react/tree/master/apps/nextjs-app/src)의 `features/discussions/api/get-discussions.ts`, `lib/api-client.ts`, `config/env.ts`를 실제로 읽었습니다. 기능별 API·Query 옵션, 공통 요청 도구, Zod 환경 검증의 책임 분리를 참고합니다. 현재 `app/features/domain/common/config` 경계를 유지하며 원본의 예전 cookies 호출 방식이나 불필요한 전역 알림 의존을 복사하지 않습니다.
+
+**학습 참고** · [HEROPY Prisma·Supabase 글](https://www.heropy.dev/p/bCffI2)의 용어 설명 → 프로젝트 설정 → 연결 → 실습 순서를 참고합니다. 글의 Prisma 7 구성은 [버전별 공식 문서](https://www.prisma.io/docs/orm/v7/prisma-client/setup-and-configuration/introduction)와 대조했고 [Supabase Prisma 가이드](https://supabase.com/docs/guides/database/prisma)와 변경 이력도 확인했습니다. Prisma 문서의 기본 주소가 다른 메이저 설명으로 연결될 수 있으므로 설치 전 CLI·Client·어댑터의 버전을 확인해 맞춥니다. 아직 패키지를 설치하거나 버전을 확정하지 않았습니다.
+
+**설계 검토** · [상세 설계](02-design/features/board-database.design.md)를 작성하고 별도 검토 에이전트에게 builder check를 수행했습니다. 검토 에이전트에 파일 도구가 없어 설계 본문을 전달해 검토했으며, 중요한 미결정 사항은 없고 전체 설계 승인이 남았다는 결과를 받았습니다. 글 삭제 후 운영 이력 snapshot 보존, 보존 기간 결정 전 자동 삭제 미도입은 설계 제안으로 명시했습니다. 상세 설계 승인 전 제품 구현은 시작하지 않습니다.
+
+**세부 단계 제안** · v9.1은 모델·연결·migration 설계와 연결 확인, v9.2는 게시글·조회·운영 트랜잭션, v9.3은 회원·세션 영속화, v9.4는 이관·복원·전체 회귀입니다. 각 단계에서 실패 테스트부터 작성합니다. 현재 회원 로그인 ID는 파일명에 있고 운영 이력은 게시글 내부에 있으므로 이관·보존 규칙을 따로 설계해야 합니다. 한국어 정렬도 현재 JavaScript와 DB의 결과 차이를 검증합니다.
+
+**실제 도구 수행** · Superpowers brainstorming과 Supabase 스킬을 읽고 현행 저장소·인증·정렬·환경 코드를 조사했습니다. bkit은 MCP 도구로 노출되지 않아 설치된 로컬 `init`, `get-status`, `pdca-plan`, `complete(plan)` 핸들러를 실행했습니다. 자동 레벨 감지는 Starter였지만 서버 DB 통합 계획은 Dynamic으로 등록했습니다. 기능 이름은 `board-database`이며 현재 Plan 완료·Design 진행 단계입니다. 구현·분석·보고 단계를 수행했다고 기록하지 않습니다.
+
+**환경과 검증** · 사용자는 기존 인증 유지·기존 서울 리전 프로젝트 재사용을 선택했습니다. Supabase 재개 요청은 성공했고 이후 상태는 COMING_UP입니다. 새 프로젝트 생성·스키마 변경은 하지 않았습니다. 로컬에 DATABASE_URL/DIRECT_URL 설정은 없고 Docker 명령은 있지만 소켓 접근이 거부되어 로컬 DB 테스트도 아직 실행하지 못했습니다. 현재 코드의 `npm run lint`는 통과했습니다. 제품 코드를 바꾸지 않았고 전체 테스트·DB 연결·이관·배포·commit/push는 수행하지 않았습니다. 사용자 DB와 외부 bkit 사본은 보존합니다.
+
+### 후속 요구 추가 · 여러 백엔드 API 연결
+
+사용자가 **① Prisma + PostgreSQL + Supabase → ② Java + Spring Boot + PostgreSQL API → ③ Docker PostgreSQL + NestJS API** 순서로 같은 게시판에 여러 구성을 연결해 볼 것을 요청했습니다. 1단계 성공 이후에도 2·3단계를 삭제하거나 완료 처리하지 않고 후속 작업으로 유지합니다. v9 우선 조합은 Prisma + Supabase PostgreSQL로 구체화됐으며 실제 설치·연결은 미착수입니다. Supabase Auth 등 부가 기능, 외부 API의 인증 책임과 직접 호출/BFF 방식, 데이터 공유·격리와 기존 구성 보존 방식은 미정입니다. 기존 v10 배포·v11 테스트 계획을 유지하고 후속 버전 번호·세부 순서는 설계 시 정합니다. [후속 계획과 작업 기준](#후속-계획과-작업-기준)에 요구를 반영했으며 이번 변경은 문서만 수정했습니다.
+
+### v8 · 기본 게시판 화면·운영 완성 및 다음 대화 인수인계
+
+**최신 결정 · 2026-12-02** · 사용자가 현재 기본 게시판의 틀이 거의 완성되었다고 확인했습니다. 직전 FO·BO 화면 개선을 **v8**로 기록합니다. FO 인증·목록·상세·상태 화면, BO split 로그인·반응형 셸·본문/운영 카드·이력·모바일 표, 공통 Card·PageShell·StatusPage가 주요 변화입니다. 기존 숨김·복구와 함께 `341911bd51872f98560b58aefc31189797373b78` (`기능: 게시글 숨김·복구와 FO·BO 화면 개선`)에 반영되어 있으며 확인 당시 HEAD와 `origin/feature/side-fo-ui`가 같습니다. 아래 상세 작업 기록은 당시 시점의 이력입니다.
+
+**우선순위 변경** · 바로 다음 단계로 제안했던 관리자 조회/운영 권한 세분화와 권한별 메뉴·버튼은 **추후 적용할 보류 작업**으로 변경합니다. 권한·인증 자체를 제거하거나 미루는 뜻은 아닙니다. 현행 서버 인증·소유권·관리자 API 검사는 유지합니다. IP 허용 정책, 공통 패키지/CDN 분리도 후속 목록에 보관합니다.
+
+**다음 버전 제안 · 아직 구현하지 않음** · v9는 실제 DB 전환(게시글뿐 아니라 회원·세션·운영 이력 포함), v10은 개발/운영 배포와 외부 접속, v11은 테스트 체계 정리입니다. 번호는 이번 인수인계를 위한 제안이며 배포 완료나 패키지 버전 변경을 의미하지 않습니다. 테스트는 각 버전에서 함께 작성하고 v11까지 유예하지 않습니다.
+
+**TDD 확인 결과** · Node 내장 HTTP 테스트 3개와 Playwright 18개가 있으며 일부 Playwright 테스트는 브라우저가 아닌 계약·캐시·구조 검사입니다. 숨김·복구와 디자인, 모바일 열 너비에서 실패 테스트 → 구현 → 재검증 기록이 있으므로 부분적 TDD로 설명합니다. 모든 기존 기능이 TDD로 만들어졌거나 커버리지가 측정되었다고 주장하지 않습니다. Vitest·Jest·MSW·React Testing Library는 현재 직접 도입하지 않았습니다.
+
+**질문에 대한 답과 후속 계획** · DB·배포의 선택 사항, 테스트 도구의 정의·사용법·인기도 근거, 기본 프로젝트 필수 점검, 사용자 선호·구조·주의 사항을 [후속 계획과 작업 기준](#후속-계획과-작업-기준)에 모았습니다. 도구의 역할이 달라 단일 순위로 비교하지 않습니다. [State of JS 2025](https://2025.stateofjs.com/en-US/libraries/testing/)는 응답자 기준 Jest의 넓은 사용과 Vitest의 성장을 설명하지만 업계 전체 점유율은 아닙니다. 이 프로젝트에는 기존 Playwright 유지 + Vitest/RTL·MSW 보완을 제안하며, Jest와 Vitest를 동시에 설치하는 안은 권하지 않습니다.
+
+**이번 작업 범위** · 문서 인수인계만 수행합니다. 실제 DB 연결·라이브러리 설치·배포·새 기능·commit/push는 하지 않습니다. 사용자 `db.json`과 외부 bkit 사본 변경을 보존합니다. 이번 문서 정리에 bkit PDCA 핸들러를 새로 실행하지 않았으며, 이전 기능에서의 수행 이력과 혼동하지 않습니다. 다음 구현은 bkit·Superpowers 절차와 공식 근거를 먼저 확인합니다.
+
 ### 게시글 운영·화면 개선 커밋과 후속 작업
+
+> 아래 권한 세분화 제안은 당시 기록입니다. 최신 결정에 따라 보류하며, 다음 구현 우선순위는 실제 DB → 개발/운영 배포 → 테스트 체계 정리입니다.
 
 **커밋 범위** · 사용자 요청으로 `기능: 게시글 숨김·복구와 FO·BO 화면 개선` 커밋에 직전 운영 기능과 승인된 디자인 변경, 공통 UI·응답 계약·테스트·문서를 함께 정리합니다. 대상 브랜치는 `feature/side-fo-ui`이며 commit 요청은 GitHub push를 포함합니다. 사용자 `db.json`, 외부 bkit 테스트 사본, 로컬 세션·스크린샷·bkit 상태 파일은 커밋에서 제외합니다. 최종 커밋 해시와 실제 원격 반영은 Git 기록을 기준으로 확인합니다.
 
@@ -80,8 +171,6 @@
 
 ### 관리자 게시글 숨김·복구
 
-
-
 **승인된 설계와 실행 계획** · 사용자가 관리자 BO 상세의 숨김·복구 및 운영 이력 제공을 승인했습니다. 아래 승인 전 제안은 이제 적용할 정책입니다. 별도 설계 파일 대신 이 절에 설계·실행·검증을 모읍니다.
 
 - [x] 계약·공개 경계: `domain/posts/model.ts`에 상태·revision·운영 이력 계약을 추가합니다. 기존 상태 없는 글은 공개입니다. 저장소의 기본 조회는 공개 DTO만 반환하고 BO 전용 조회는 원본을 반환합니다. 공개 API에는 운영 사유·처리자·이력을 보내지 않습니다.
@@ -132,16 +221,16 @@
 
 #### 1차와 비교해 달라진 점
 
-| 영역 | 1차 상태 | 2차 결과 |
-| --- | --- | --- |
-| 공유 업무 코드 | 관리자 조회가 FO 저장소를, 게시글 저장소가 회원 서버 타입을 참조 | `domain/posts`와 `domain/auth`에 공개 계약·정책·서버 구현 배치. 게시글 저장소는 최소 `PostAuthor` 계약만 사용 |
-| 화면 조합 | 게시글 기능 안에서 회원 UI와 세션까지 조합 | `app/(board)/_components/post-board.tsx`에서 기능 연결. 기능끼리 직접 가져오지 않음 |
-| 폼 | FO마다 RHF·라벨·오류·제출 처리가 반복되고 MUI 필드만 공통화 | `useSchemaForm`·`Form`·`FormField`·`FormServerError`로 조합. 제출 잠금은 동기 ref로, 제출 UI는 RHF 상태로 처리 |
-| 필드 접근성 | 각 폼이 오류 ID를 직접 작성 | 공통 HTML 필드의 `useId`로 라벨·설명·오류 연결. 기본 입력은 `register`, MUI는 기존 `useController` 유지 |
-| 표 | 관리자 표에 열·셀·정렬과 MUI 마크업이 함께 존재 | `DataTable<Row>`에는 표시만 두고 `admin-post-columns.tsx`에 게시판 열·정렬·상세 링크 배치. `BaseEntity` 같은 업무 기반 타입을 요구하지 않음 |
-| API | 기능별 단일 `api.ts`와 타입 선언으로 응답 사용 | 작업별 파일과 `requestJson(schema)`로 분리. 성공 상태라도 잘못된 JSON·스키마는 `ResponseFormatError`로 거부 |
-| 설정 | 주소 문자열과 환경 값 접근이 분산 | `config/paths.ts`와 서버 전용 `getServerConfig()`로 모음. 환경 스키마는 비밀 값을 출력하지 않으며 쿠키·관리자 비밀번호를 브라우저에 전달하지 않음 |
-| 경계 검사 | 개발자의 규칙 준수에 의존 | `npm run lint`에서 역참조·기능 간 참조·내부 순환 의존·클라이언트의 서버 import 검사. 실제 위반 예시를 넣는 테스트로 규칙 작동 확인 |
+| 영역           | 1차 상태                                                         | 2차 결과                                                                                                                                          |
+| -------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 공유 업무 코드 | 관리자 조회가 FO 저장소를, 게시글 저장소가 회원 서버 타입을 참조 | `domain/posts`와 `domain/auth`에 공개 계약·정책·서버 구현 배치. 게시글 저장소는 최소 `PostAuthor` 계약만 사용                                     |
+| 화면 조합      | 게시글 기능 안에서 회원 UI와 세션까지 조합                       | `app/(board)/_components/post-board.tsx`에서 기능 연결. 기능끼리 직접 가져오지 않음                                                               |
+| 폼             | FO마다 RHF·라벨·오류·제출 처리가 반복되고 MUI 필드만 공통화      | `useSchemaForm`·`Form`·`FormField`·`FormServerError`로 조합. 제출 잠금은 동기 ref로, 제출 UI는 RHF 상태로 처리                                    |
+| 필드 접근성    | 각 폼이 오류 ID를 직접 작성                                      | 공통 HTML 필드의 `useId`로 라벨·설명·오류 연결. 기본 입력은 `register`, MUI는 기존 `useController` 유지                                           |
+| 표             | 관리자 표에 열·셀·정렬과 MUI 마크업이 함께 존재                  | `DataTable<Row>`에는 표시만 두고 `admin-post-columns.tsx`에 게시판 열·정렬·상세 링크 배치. `BaseEntity` 같은 업무 기반 타입을 요구하지 않음       |
+| API            | 기능별 단일 `api.ts`와 타입 선언으로 응답 사용                   | 작업별 파일과 `requestJson(schema)`로 분리. 성공 상태라도 잘못된 JSON·스키마는 `ResponseFormatError`로 거부                                       |
+| 설정           | 주소 문자열과 환경 값 접근이 분산                                | `config/paths.ts`와 서버 전용 `getServerConfig()`로 모음. 환경 스키마는 비밀 값을 출력하지 않으며 쿠키·관리자 비밀번호를 브라우저에 전달하지 않음 |
+| 경계 검사      | 개발자의 규칙 준수에 의존                                        | `npm run lint`에서 역참조·기능 간 참조·내부 순환 의존·클라이언트의 서버 import 검사. 실제 위반 예시를 넣는 테스트로 규칙 작동 확인                |
 
 **재사용 예시** · 일반 폼은 `useSchemaForm(schema, options)`로 RHF를 만들고 `<Form form={form} onSubmit={save}>` 안에 `<FormField name="title" label="제목" />`와 `<FormServerError />`를 조합합니다. 현재 공통 훅은 입력·출력 타입이 같은 스키마를 대상으로 하며, 문자열을 숫자로 변환하는 등의 폼이 생기면 RHF의 변환 출력 타입을 별도로 확장합니다. `DataTable`은 `rows`, `columns`, `rowKey`, `label`을 받고 셀 렌더 함수를 호출합니다. 게시판 주소나 조회 함수를 알지 않습니다.
 
@@ -163,16 +252,16 @@
 
 **목표** · v6 FO와 v7 BO의 병합 이후, 화면에 섞여 있던 공통 설정·조회·표시 코드를 역할별로 나눴습니다. 다른 서비스에서도 공통 코드를 재사용하고, Next.js의 서버 렌더링과 브라우저 캐시를 함께 관리하기 위한 정리입니다.
 
-| 영역 | 이전 | 1차 리팩토링 결과 |
-| --- | --- | --- |
-| 폴더 구조 | 루트 타입·API·컴포넌트와 서버 코드에 기능이 분산 | `app`은 경로 연결, `features/posts`·`auth`·`admin-posts`는 업무 기능, `common`은 재사용 UI·폼·공급자·유틸리티 담당 |
-| 공급자 | 관리자 목록 안에 MUI·Query 설정이 포함 | 보호 레이아웃에서 인증 후 `admin/provider.tsx`로 MUI·nuqs·Query 조합, QueryClient 생성 정책은 공통 모듈로 분리 |
-| 관리자 목록 | 한 컴포넌트에 검색·표·페이징과 조회 구성이 집중 | 검색 폼·열 설정·표·페이징·조건 링크·조회 훅·서버 조회로 분리 |
-| URL과 캐시 | 조건 파싱·주소 생성과 초기 데이터 전달을 개별 처리 | nuqs로 검색·필터·정렬·페이지 조건 공유, 동일 Query 키로 서버 Hydration과 브라우저 캐시 연결 |
-| 미리 가져오기 | 링크 이동 후 조회에 의존 | 마우스·키보드 접근 의도에 따라 API·경로 prefetch, FO 작성·수정 폼은 지연 로딩 |
-| Next.js 상태 처리 | 로딩·오류·없는 주소의 처리 범위가 불명확 | FO 목록 자동 Suspense, BO 목록 Suspense, 오류 재조회·전역 오류·FO/BO 404 분리 |
-| 인증과 서버 경계 | 화면·API의 인증 확인과 서버 코드 경계가 분산 | FO/BO 독립 인증 유지, 보호 라우트 그룹·API 권한 검사·요청 내 인증 중복 제거·`server-only` 표시 |
-| 검증 | HTTP 중심 통합 테스트 | 임시 DB 기반 브라우저·URL/캐시 테스트 추가, 개발 Turbopack의 hydration·nuqs·MUI 오류와 키보드 탐색도 확인 |
+| 영역              | 이전                                               | 1차 리팩토링 결과                                                                                                  |
+| ----------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| 폴더 구조         | 루트 타입·API·컴포넌트와 서버 코드에 기능이 분산   | `app`은 경로 연결, `features/posts`·`auth`·`admin-posts`는 업무 기능, `common`은 재사용 UI·폼·공급자·유틸리티 담당 |
+| 공급자            | 관리자 목록 안에 MUI·Query 설정이 포함             | 보호 레이아웃에서 인증 후 `admin/provider.tsx`로 MUI·nuqs·Query 조합, QueryClient 생성 정책은 공통 모듈로 분리     |
+| 관리자 목록       | 한 컴포넌트에 검색·표·페이징과 조회 구성이 집중    | 검색 폼·열 설정·표·페이징·조건 링크·조회 훅·서버 조회로 분리                                                       |
+| URL과 캐시        | 조건 파싱·주소 생성과 초기 데이터 전달을 개별 처리 | nuqs로 검색·필터·정렬·페이지 조건 공유, 동일 Query 키로 서버 Hydration과 브라우저 캐시 연결                        |
+| 미리 가져오기     | 링크 이동 후 조회에 의존                           | 마우스·키보드 접근 의도에 따라 API·경로 prefetch, FO 작성·수정 폼은 지연 로딩                                      |
+| Next.js 상태 처리 | 로딩·오류·없는 주소의 처리 범위가 불명확           | FO 목록 자동 Suspense, BO 목록 Suspense, 오류 재조회·전역 오류·FO/BO 404 분리                                      |
+| 인증과 서버 경계  | 화면·API의 인증 확인과 서버 코드 경계가 분산       | FO/BO 독립 인증 유지, 보호 라우트 그룹·API 권한 검사·요청 내 인증 중복 제거·`server-only` 표시                     |
+| 검증              | HTTP 중심 통합 테스트                              | 임시 DB 기반 브라우저·URL/캐시 테스트 추가, 개발 Turbopack의 hydration·nuqs·MUI 오류와 키보드 탐색도 확인          |
 
 **효과와 한계** · 기능 변경 시 수정할 위치와 공통 코드의 재사용 범위가 명확해졌고, 조회 조건과 캐시 규칙을 한곳에서 관리합니다. 처리 시간이나 번들 크기의 개선 수치를 측정한 것은 아닙니다. `common`은 아직 같은 프로젝트 안의 모듈이며 별도 패키지·공통 서버·CDN 배포는 후속 작업입니다. 사용하지 않는 Zustand·세션 공급자·중첩 쿼리 직렬화는 추가하지 않았습니다.
 
@@ -200,24 +289,24 @@
 
 **추가 방법** · 클라이언트 훅이나 브라우저 API를 쓰는 공급자는 클라이언트 컴포넌트에 두고, 필요한 경로의 `provider.tsx`에서 조합합니다. FO와 BO 모두 필요할 때만 공통 범위로 옮깁니다. 도메인에 독립적인 로직은 `common`에, 관리자 전용 설정은 `admin`에 두고, 서버 요청 간 데이터 격리와 로그인·로그아웃 및 페이지 이동 후 캐시를 확인합니다.
 
-**참고한 실제 파일** · [provider.tsx](https://github.com/shoon0615/pr_psts/blob/main/frontend/app/(default-layout)/provider.tsx), 같은 경로의 `layout.tsx`·`loading.tsx`·`error.tsx`·`not-found.tsx`, `shared/lib/react-query.ts`, `shared/components/provider/session.tsx`, `features/snack`의 query·hook·service를 확인했습니다. 공급자 조합, URL과 조회 키 공유, 서비스 분리 패턴을 적용했습니다. 원본의 `ReactQueryStreamedHydration` 사용 부분은 주석 처리되어 있습니다.
+**참고한 실제 파일** · [provider.tsx](<https://github.com/shoon0615/pr_psts/blob/main/frontend/app/(default-layout)/provider.tsx>), 같은 경로의 `layout.tsx`·`loading.tsx`·`error.tsx`·`not-found.tsx`, `shared/lib/react-query.ts`, `shared/components/provider/session.tsx`, `features/snack`의 query·hook·service를 확인했습니다. 공급자 조합, URL과 조회 키 공유, 서비스 분리 패턴을 적용했습니다. 원본의 `ReactQueryStreamedHydration` 사용 부분은 주석 처리되어 있습니다.
 
 #### 적용한 기능과 선택 이유
 
-| 기능 | 현재 적용과 이유 |
-| --- | --- |
-| QueryClient·QueryClientProvider·environmentManager | 공통 생성 설정과 공급자 분리, 서버/브라우저 재시도 구분, 요청별 캐시 격리 |
-| Hydration | `AdminPostsResults`에서 서버 `fetchQuery` → `dehydrate` → `HydrationBoundary`로 결과와 조회 시각 전달. 기존 `initialData` 전달을 제거하여 첫 화면 중복 요청과 오래된 초기값 문제를 줄임 |
-| ReactQueryStreamedHydration | 실험 패키지 대신 기존 안정 API인 `HydrationBoundary`와 서버 Suspense를 사용. 현재 서버 컴포넌트가 직접 조회하는 구조에서 동일 목적을 충족 |
-| Suspense·loading | FO `(board)/loading.tsx`, BO `(protected)/(list)/loading.tsx`와 목록 내부 Suspense로 느린 서버 조회 동안 상태 표시 |
-| error·global-error | 경로별 재시도와 루트 레이아웃 오류 처리. 설치된 Next.js 16.4의 `retry()`는 서버 데이터를 다시 읽으므로 오류 상태만 지우는 `reset()`과 구분 |
-| not-found | FO는 `/`, BO는 `/admin` 복귀 링크를 제공. 상세 조회는 404 판정 전에 로딩 스트림을 열지 않도록 목록에만 로딩 경계를 둠 |
-| nuqs | `NuqsAdapter`, 공통 parser·loader·serializer와 `useQueryStates` 적용. 검색·필터·정렬·페이지의 URL·브라우저 뒤로 가기·새로고침 복원 규칙 통일 |
-| qs | 현재 매개변수는 평면 문자열·정수이므로 nuqs와 `URLSearchParams`로 충분함. 중첩 필터·배열 직렬화 계약이 생기면 검토 |
-| ReactQueryDevtools | 개발 모드에서만 동적 import. `process.env.DEV` 대신 Next.js가 제공하는 `NODE_ENV`로 제어 |
-| SessionProvider | 원본은 NextAuth의 세션을 경로 변경마다 다시 조회함. 현재는 서버 쿠키 세션으로 화면·API 권한을 검사하므로 복사하지 않음. 서버 `cache()`로 레이아웃과 페이지의 관리자 세션 확인을 요청 안에서 중복 제거. 클라이언트 메뉴 등 여러 컴포넌트가 세션 표시를 공유하게 되면 별도 공개 세션 DTO와 공급자 검토 |
-| 지연 로딩 | FO 글쓰기·수정 폼을 `next/dynamic`으로 분리해 대화상자를 열 때 로드 |
-| 서버 경계 | 저장소·회원 세션·관리자 인증에 `server-only` 적용, 관리자 페이지 검색 엔진 색인 방지 |
+| 기능                                               | 현재 적용과 이유                                                                                                                                                                                                                                                                                     |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| QueryClient·QueryClientProvider·environmentManager | 공통 생성 설정과 공급자 분리, 서버/브라우저 재시도 구분, 요청별 캐시 격리                                                                                                                                                                                                                            |
+| Hydration                                          | `AdminPostsResults`에서 서버 `fetchQuery` → `dehydrate` → `HydrationBoundary`로 결과와 조회 시각 전달. 기존 `initialData` 전달을 제거하여 첫 화면 중복 요청과 오래된 초기값 문제를 줄임                                                                                                              |
+| ReactQueryStreamedHydration                        | 실험 패키지 대신 기존 안정 API인 `HydrationBoundary`와 서버 Suspense를 사용. 현재 서버 컴포넌트가 직접 조회하는 구조에서 동일 목적을 충족                                                                                                                                                            |
+| Suspense·loading                                   | FO `(board)/loading.tsx`, BO `(protected)/(list)/loading.tsx`와 목록 내부 Suspense로 느린 서버 조회 동안 상태 표시                                                                                                                                                                                   |
+| error·global-error                                 | 경로별 재시도와 루트 레이아웃 오류 처리. 설치된 Next.js 16.4의 `retry()`는 서버 데이터를 다시 읽으므로 오류 상태만 지우는 `reset()`과 구분                                                                                                                                                           |
+| not-found                                          | FO는 `/`, BO는 `/admin` 복귀 링크를 제공. 상세 조회는 404 판정 전에 로딩 스트림을 열지 않도록 목록에만 로딩 경계를 둠                                                                                                                                                                                |
+| nuqs                                               | `NuqsAdapter`, 공통 parser·loader·serializer와 `useQueryStates` 적용. 검색·필터·정렬·페이지의 URL·브라우저 뒤로 가기·새로고침 복원 규칙 통일                                                                                                                                                         |
+| qs                                                 | 현재 매개변수는 평면 문자열·정수이므로 nuqs와 `URLSearchParams`로 충분함. 중첩 필터·배열 직렬화 계약이 생기면 검토                                                                                                                                                                                   |
+| ReactQueryDevtools                                 | 개발 모드에서만 동적 import. `process.env.DEV` 대신 Next.js가 제공하는 `NODE_ENV`로 제어                                                                                                                                                                                                             |
+| SessionProvider                                    | 원본은 NextAuth의 세션을 경로 변경마다 다시 조회함. 현재는 서버 쿠키 세션으로 화면·API 권한을 검사하므로 복사하지 않음. 서버 `cache()`로 레이아웃과 페이지의 관리자 세션 확인을 요청 안에서 중복 제거. 클라이언트 메뉴 등 여러 컴포넌트가 세션 표시를 공유하게 되면 별도 공개 세션 DTO와 공급자 검토 |
+| 지연 로딩                                          | FO 글쓰기·수정 폼을 `next/dynamic`으로 분리해 대화상자를 열 때 로드                                                                                                                                                                                                                                  |
+| 서버 경계                                          | 저장소·회원 세션·관리자 인증에 `server-only` 적용, 관리자 페이지 검색 엔진 색인 방지                                                                                                                                                                                                                 |
 
 #### 조회와 prefetch 흐름
 
@@ -290,12 +379,12 @@ FO는 서버 렌더링과 기본 GET 검색을 유지하므로 Query 캐시를 �
 
 **흐름** · 주소의 조건 → 제목·작성자 필터 → 열 정렬 → 5개 단위 페이지 분리 → 표 표시. `/api/admin/posts`와 화면은 같은 조회 함수를 사용하고, API도 개발용 미리보기 조건을 적용합니다. 검색·필터·정렬을 바꾸면 첫 페이지로 이동하며 새로고침해도 주소의 조건을 복원합니다.
 
-| 도구 | 사용하는 이유 |
-| --- | --- |
-| React Hook Form | 검색어와 작성자 선택의 입력 상태를 관리합니다. |
-| Zod와 `@hookform/resolvers` | 검색어 길이와 작성자 선택값을 검증합니다. |
-| TanStack Query | 검색·필터·정렬·페이지 조합을 키로 조회 결과를 캐시합니다. |
-| MUI Table | 기존 표에 정렬 버튼을 추가합니다. |
+| 도구                        | 사용하는 이유                                             |
+| --------------------------- | --------------------------------------------------------- |
+| React Hook Form             | 검색어와 작성자 선택의 입력 상태를 관리합니다.            |
+| Zod와 `@hookform/resolvers` | 검색어 길이와 작성자 선택값을 검증합니다.                 |
+| TanStack Query              | 검색·필터·정렬·페이지 조합을 키로 조회 결과를 캐시합니다. |
+| MUI Table                   | 기존 표에 정렬 버튼을 추가합니다.                         |
 
 **확인** · 통합 테스트와 타입 검사가 통과했습니다. 브라우저에서 선택 입력, 정렬과 모바일 화면을 확인하는 일은 남았습니다. `/admin`에서 작성자를 선택하고 검색한 뒤 열 제목과 페이지를 눌러 주소의 조건이 유지되는지 실습할 수 있습니다.
 
@@ -324,6 +413,7 @@ FO는 서버 렌더링과 기본 GET 검색을 유지하므로 Query 캐시를 �
 **확인** · 당시 통합 테스트와 타입 검사, 브라우저에서 목록·검색·페이지 이동을 확인했습니다. `npm run dev` 실행 후 `/admin`에서 검색 결과가 6개 이상이면 다음 페이지 이동을 확인할 수 있습니다. 현재 관리자 화면은 인증 전 개발용 미리보기입니다.
 
 [계획](01-plan/features/bo-post-list.plan.md) · [설계](02-design/features/bo-post-list.design.md) · [분석](03-analysis/bo-post-list.analysis.md) · [완료 보고](04-report/bo-post-list.report.md)
+
 ### 2026-11-27 · 버전 6.4 · 회원과 권한
 
 **요약** · 회원가입·로그인·로그아웃을 추가했습니다. 비회원은 목록과 상세를 읽을 수 있고, 로그인한 회원은 글을 쓰고 자기 글만 수정·삭제할 수 있습니다.
@@ -515,33 +605,33 @@ function PostDetail() {
 
 **Hook(훅)**은 컴포넌트가 React 기능을 쓰기 위해 호출하는 함수입니다. 예를 들어 `useState`를 쓰면 React가 입력값을 기억하고, 값이 바뀌었을 때 화면을 다시 계산합니다.
 
-| 게시판에서 사용하는 Hook | 언제 쓰나요? |
-| --- | --- |
-| `useState` | 화면에 보여 줄 값을 기억할 때. 폼의 제목과 본문을 저장합니다. |
-| `useEffect` | 화면에 표시된 조건에 맞춰 API나 브라우저 기능과 연결할 때. 목록 화면이 처음 나타나거나 다시 불러올 때 요청을 보냅니다. |
-| `useRef` | 실제 HTML 요소를 직접 다루거나 화면에 표시할 필요 없는 값을 보관할 때. `Dialog`에서 실제 `<dialog>`를 찾고 `showModal()`을 호출합니다. |
+| 게시판에서 사용하는 Hook | 언제 쓰나요?                                                                                                                           |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `useState`               | 화면에 보여 줄 값을 기억할 때. 폼의 제목과 본문을 저장합니다.                                                                          |
+| `useEffect`              | 화면에 표시된 조건에 맞춰 API나 브라우저 기능과 연결할 때. 목록 화면이 처음 나타나거나 다시 불러올 때 요청을 보냅니다.                 |
+| `useRef`                 | 실제 HTML 요소를 직접 다루거나 화면에 표시할 필요 없는 값을 보관할 때. `Dialog`에서 실제 `<dialog>`를 찾고 `showModal()`을 호출합니다. |
 
 `const [title, setTitle] = useState('')`에서 `title`은 현재 값이고, `setTitle()`은 다음 화면에 반영할 값을 정합니다. `useEffect`의 `[listVersion]`은 처음 화면이 나타난 뒤와 그 값이 바뀐 뒤에 목록을 불러오라는 뜻입니다. 이전 요청은 효과가 다시 실행되기 전이나 화면에서 사라질 때 취소합니다. 저장 버튼처럼 사용자 동작과 바로 연결되는 요청은 `onSubmit` 같은 이벤트 함수에 둡니다. [React · Effect가 필요 없는 경우](https://react.dev/learn/you-might-not-need-an-effect)
 
-| 다른 React 코드에서 자주 만나는 Hook | 언제 쓰나요? |
-| --- | --- |
-| `useContext` | 테마나 언어처럼 여러 하위 컴포넌트가 사용하는 값을 읽을 때. |
-| `useReducer` | 여러 동작에 따른 상태 변경 규칙을 함수 하나에 모을 때. |
-| `useMemo` / `useCallback` | 최적화가 필요할 때. 각각 계산 결과와 함수 자체를 의존성이 바뀔 때까지 재사용합니다. |
-| 커스텀 Hook | 여러 컴포넌트에서 같은 로직을 사용할 때. 예를 들어 연결 상태를 읽는 로직을 `useOnlineStatus`로 묶습니다. |
+| 다른 React 코드에서 자주 만나는 Hook | 언제 쓰나요?                                                                                             |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| `useContext`                         | 테마나 언어처럼 여러 하위 컴포넌트가 사용하는 값을 읽을 때.                                              |
+| `useReducer`                         | 여러 동작에 따른 상태 변경 규칙을 함수 하나에 모을 때.                                                   |
+| `useMemo` / `useCallback`            | 최적화가 필요할 때. 각각 계산 결과와 함수 자체를 의존성이 바뀔 때까지 재사용합니다.                      |
+| 커스텀 Hook                          | 여러 컴포넌트에서 같은 로직을 사용할 때. 예를 들어 연결 상태를 읽는 로직을 `useOnlineStatus`로 묶습니다. |
 
 일반적인 Hook은 컴포넌트나 커스텀 Hook의 함수 본문에서 호출합니다. React가 매번 같은 순서로 호출을 추적할 수 있도록 조건문이나 반복문 밖에 둡니다. [React · 내장 Hook](https://react.dev/reference/react/hooks) · [Hook 규칙](https://react.dev/reference/rules/rules-of-hooks) · [HEROPY · React Hooks 핵심 정리](https://www.heropy.dev/p/revOrg)
 
 #### 자주 쓰는 용어와 패턴
 
-| 용어 | 코드에서 읽는 법 |
-| --- | --- |
-| `props` | 부모가 자식에게 건네는 값. `<PostTitle title="첫 게시글" />`에서 `title`이 prop입니다. `onSave`처럼 실행할 함수도 건넬 수 있습니다. |
-| 렌더링 | React가 컴포넌트를 호출해 무엇을 표시할지 계산하는 과정입니다. 그다음 필요한 변경을 실제 화면에 반영합니다. |
-| 제어 입력 | `value={title}`로 상태를 입력창에 보여주고, `onChange`로 입력값을 다시 상태에 담습니다. |
-| 조건부 표시 | `listError && <button>다시 불러오기</button>`은 오류가 있을 때 버튼을 표시합니다. |
-| 목록과 `key` | `map()`으로 글마다 화면 요소를 만들고, `key={post.id}`로 목록 안에서 각 글을 구분합니다. |
-| `children`과 Fragment | `<Dialog>내용</Dialog>`의 내용은 `children`으로 전달됩니다. `<>...</>`는 여러 요소를 추가 HTML 태그 없이 묶습니다. |
+| 용어                  | 코드에서 읽는 법                                                                                                                    |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `props`               | 부모가 자식에게 건네는 값. `<PostTitle title="첫 게시글" />`에서 `title`이 prop입니다. `onSave`처럼 실행할 함수도 건넬 수 있습니다. |
+| 렌더링                | React가 컴포넌트를 호출해 무엇을 표시할지 계산하는 과정입니다. 그다음 필요한 변경을 실제 화면에 반영합니다.                         |
+| 제어 입력             | `value={title}`로 상태를 입력창에 보여주고, `onChange`로 입력값을 다시 상태에 담습니다.                                             |
+| 조건부 표시           | `listError && <button>다시 불러오기</button>`은 오류가 있을 때 버튼을 표시합니다.                                                   |
+| 목록과 `key`          | `map()`으로 글마다 화면 요소를 만들고, `key={post.id}`로 목록 안에서 각 글을 구분합니다.                                            |
+| `children`과 Fragment | `<Dialog>내용</Dialog>`의 내용은 `children`으로 전달됩니다. `<>...</>`는 여러 요소를 추가 HTML 태그 없이 묶습니다.                  |
 
 **학습 순서** · 컴포넌트와 JSX → `props` → 입력 이벤트와 `useState` → API 연결과 `useEffect`. [React 빠른 시작](https://react.dev/learn) · [HEROPY · Vite로 React 시작하기](https://www.heropy.dev/p/6iFzkB)
 
@@ -561,12 +651,12 @@ function PostDetail() {
 >
 > 저장 버튼 → `fetch()` → `route.ts` → 입력 검사·저장 → JSON 응답 → 상세 주소로 이동
 
-| 파일 | 이 게시판에서 하는 일 |
-| --- | --- |
-| [layout.tsx](../src/app/layout.tsx) | 모든 페이지에 공통으로 적용할 HTML 틀과 CSS를 설정합니다. |
-| [page.tsx](../src/app/%28board%29/page.tsx) | `/`에서 글 목록을 보여줍니다. |
-| [posts/[id]/page.tsx](../src/app/posts/%5Bid%5D/page.tsx) | `/posts/{id}`의 ID를 `params`에서 꺼내 상세 글을 보여줍니다. |
-| [api/posts/route.ts](../src/app/api/posts/route.ts) | `GET`으로 목록을 반환하고, `POST`로 글을 작성합니다. |
+| 파일                                                            | 이 게시판에서 하는 일                                                   |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| [layout.tsx](../src/app/layout.tsx)                             | 모든 페이지에 공통으로 적용할 HTML 틀과 CSS를 설정합니다.               |
+| [page.tsx](../src/app/%28board%29/page.tsx)                     | `/`에서 글 목록을 보여줍니다.                                           |
+| [posts/[id]/page.tsx](../src/app/posts/%5Bid%5D/page.tsx)       | `/posts/{id}`의 ID를 `params`에서 꺼내 상세 글을 보여줍니다.            |
+| [api/posts/route.ts](../src/app/api/posts/route.ts)             | `GET`으로 목록을 반환하고, `POST`로 글을 작성합니다.                    |
 | [post-form.tsx](../src/features/posts/components/post-form.tsx) | `'use client'`로 표시한 폼입니다. 입력 상태와 저장 이벤트를 처리합니다. |
 
 **서버와 클라이언트 컴포넌트** · 목록과 상세 페이지는 서버에서 글을 읽습니다. 입력 상태나 버튼 클릭은 클라이언트 컴포넌트가 브라우저에서 처리합니다. 상세 페이지처럼 없는 글을 만났을 때는 `notFound()`로 404 화면을 표시합니다. [Next.js · 서버와 클라이언트 컴포넌트](https://nextjs.org/docs/app/getting-started/server-and-client-components)
@@ -583,10 +673,10 @@ function PostDetail() {
 >
 > 글 저장 → Next.js의 `POST /api/posts` → 입력 검사·ID와 작성일 생성 → json-server의 `POST /posts` → `db.json`
 
-| 코드 | 게시판에서 하는 일 |
-| --- | --- |
-| `await fetch(...)` | Next.js에서 json-server로 보낸 HTTP 요청의 응답을 기다립니다. |
-| `cache: 'no-store'` | 조회할 때 캐시를 사용하지 않아 저장 직후 최신 글을 읽습니다. |
+| 코드                | 게시판에서 하는 일                                                                                                  |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `await fetch(...)`  | Next.js에서 json-server로 보낸 HTTP 요청의 응답을 기다립니다.                                                       |
+| `cache: 'no-store'` | 조회할 때 캐시를 사용하지 않아 저장 직후 최신 글을 읽습니다.                                                        |
 | `PATCH /posts/{id}` | 제목과 본문만 바꾸고 기존 ID와 작성일은 유지합니다. 브라우저는 기존대로 Next.js에 `PUT /api/posts/{id}`를 보냅니다. |
 
 **실습** · 두 서버를 실행해 글을 저장한 뒤 `db.json`에서 글을 찾아보세요. 두 서버를 종료했다가 다시 켜고 같은 상세 주소를 열면 같은 글을 확인할 수 있습니다.
@@ -599,14 +689,14 @@ function PostDetail() {
 
 > 제목·본문 입력 → `handleSubmit` → `zodResolver`로 검증 → 오류 표시 또는 API 요청 → 서버에서 `safeParse`로 검증 → 저장
 
-| 코드 | 게시판에서 하는 일 |
-| --- | --- |
-| `register('title')` | 제목 입력란을 폼에 연결합니다. |
-| `defaultValues` | 글쓰기에서는 빈 값, 수정에서는 기존 글을 초기값으로 설정합니다. |
-| `formState.errors` | 필드 아래에 입력 오류를 표시합니다. |
-| `formState.isSubmitting` | 요청이 끝날 때까지 저장 버튼을 비활성화합니다. |
+| 코드                           | 게시판에서 하는 일                                                          |
+| ------------------------------ | --------------------------------------------------------------------------- |
+| `register('title')`            | 제목 입력란을 폼에 연결합니다.                                              |
+| `defaultValues`                | 글쓰기에서는 빈 값, 수정에서는 기존 글을 초기값으로 설정합니다.             |
+| `formState.errors`             | 필드 아래에 입력 오류를 표시합니다.                                         |
+| `formState.isSubmitting`       | 요청이 끝날 때까지 저장 버튼을 비활성화합니다.                              |
 | `setError('root.server', ...)` | API 저장 오류를 폼에 표시합니다. 입력값은 유지되어 다시 제출할 수 있습니다. |
-| `trim().min(1).max(...)` | 앞뒤 공백을 제거하고 제목은 1~100자, 본문은 1~5,000자인지 검사합니다. |
+| `trim().min(1).max(...)`       | 앞뒤 공백을 제거하고 제목은 1~100자, 본문은 1~5,000자인지 검사합니다.       |
 
 **실습** · 글쓰기에서 제목에 공백만 입력하고 저장을 누른 뒤 제목 옆의 메시지를 확인하세요. 제목과 본문을 입력해 저장한 후 수정 폼을 열면 저장된 값이 `defaultValues`로 채워집니다. [React Hook Form 공식 문서](https://react-hook-form.com/docs/useform), [Zod 공식 문서](https://zod.dev/)
 
@@ -618,12 +708,12 @@ function PostDetail() {
 
 > `globals.css`에서 색상 정의 → Tailwind 유틸리티에 연결 → 공통 컴포넌트 → 게시판 화면
 
-| 코드 | 게시판에서 하는 일 |
-| --- | --- |
-| `@theme inline` | 색상 변수를 `bg-primary`, `text-destructive` 같은 유틸리티에 연결합니다. |
-| `Button variant="outline"` | 목록·수정·취소처럼 보조 동작에 테두리 버튼을 사용합니다. |
-| `Input`, `Textarea`, `Label` | 글쓰기·수정의 입력란과 라벨을 구성하고 React Hook Form에 연결합니다. |
-| `DialogTrigger asChild` | 글쓰기·수정 버튼을 다이얼로그의 트리거로 쓰고, 닫힐 때 포커스를 돌려줍니다. |
+| 코드                         | 게시판에서 하는 일                                                          |
+| ---------------------------- | --------------------------------------------------------------------------- |
+| `@theme inline`              | 색상 변수를 `bg-primary`, `text-destructive` 같은 유틸리티에 연결합니다.    |
+| `Button variant="outline"`   | 목록·수정·취소처럼 보조 동작에 테두리 버튼을 사용합니다.                    |
+| `Input`, `Textarea`, `Label` | 글쓰기·수정의 입력란과 라벨을 구성하고 React Hook Form에 연결합니다.        |
+| `DialogTrigger asChild`      | 글쓰기·수정 버튼을 다이얼로그의 트리거로 쓰고, 닫힐 때 포커스를 돌려줍니다. |
 
 **실습** · `globals.css`의 `--primary` 색상을 바꾸면 글쓰기와 저장 버튼에 같이 반영됩니다. 이후 색상을 되돌리고 키보드로 다이얼로그를 열어 보세요. [Tailwind CSS 설치 가이드](https://tailwindcss.com/docs/installation/framework-guides/nextjs), [shadcn/ui 설치 가이드](https://ui.shadcn.com/docs/installation/next)
 
@@ -668,3 +758,167 @@ function PostDetail() {
 - **실제 서비스 전환** · 현재 회원·세션 파일과 json-server는 로컬 학습용입니다. 배포 단계에서 실제 DB와 운영용 인증을 선택하고 로그인 시도 제한, 계정 복구, 세션 정리를 검토합니다.
 - **공개 프로필과 탈퇴** · 탈퇴 이후 글을 유지할지, 작성자 표시와 개인정보를 어떻게 처리할지 정합니다.
 - **운영 기록** · BO에서 게시글을 숨기거나 삭제하는 기능을 추가할 때는 조치한 운영자, 시간, 대상과 사유를 남길지 정합니다.
+
+## 후속 계획과 작업 기준
+
+인수인계 전용 문서 3개는 대화 연결 후 사용자 요청으로 제거했습니다. 지속해서 필요한 DB·API 연결 로드맵, 테스트 설명, 운영 기준과 작업 선호는 이 절에 통합합니다. 실제 DB 연결은 아직 미착수입니다.
+
+### 사용자 추가 결정 · 백엔드 연결 학습 순서
+
+사용자는 같은 게시판에 여러 백엔드/API를 연결해 보는 것을 요청했다. 아래 세 단계는 **1단계 성공 이후에도 유지할 후속 요구**이며, 첫 구현으로 전체 로드맵을 완료 처리하지 않는다.
+
+1. **Prisma + PostgreSQL + Supabase**: v9의 우선 진행 조합으로 지정한다. Supabase가 제공하는 PostgreSQL에 Prisma로 접근하는 구성을 기본 설계 후보로 둔다. Supabase Auth·Data API·Storage까지 사용하는지는 아직 결정하지 않았으며, 기존 회원/관리자 인증의 교체로 해석하지 않는다.
+2. **Java + Spring Boot + PostgreSQL API 서버 연결**: 1단계가 성공적으로 완료된 다음 진행한다. 같은 FO·BO에서 별도 Java 백엔드 API를 호출하는 경험을 쌓는다. 전통적인 별도 백엔드 구성이며 Spring Boot 자체를 구식 기술로 단정하지 않는다.
+3. **Docker의 PostgreSQL + NestJS API 서버 연결**: 앞선 단계 이후 진행한다. Docker로 PostgreSQL을 실행하고 NestJS 백엔드 API를 게시판에 연결한다. NestJS 서버 자체의 컨테이너화 여부는 상세 설계에서 정한다.
+
+단계별로 CRUD·검색/정렬/페이징·인증/소유권·숨김/복구·운영 이력과 실패/충돌 처리를 대조한다. 화면과 공개 응답 계약을 가능한 한 유지하는 것을 설계 방향으로 제안한다. Next.js가 API 중계/BFF 역할을 유지할지, 브라우저가 외부 API를 직접 호출할지, 인증/쿠키의 책임, DB·스키마·데이터 공유 여부, 이전 구성을 재현할 보존 방식은 각 단계 설계 시 확정한다. 세 서버 동시 운영이나 런타임 전환 UI는 아직 요청되지 않았다.
+
+기존 v10 배포·v11 테스트 체계 계획도 유지한다. Spring Boot·NestJS 단계의 버전 번호와 v10/v11 사이의 세부 실행 순서는 아직 확정하지 않는다. 구현·서비스 생성·배포 완료를 뜻하지 않으며, 비용 발생과 실제 데이터 파괴는 임의 진행하지 않는다.
+
+버전 번호는 계획 단계의 제안이다. 상세 설계 후 작은 단위로 나눌 수 있으며 **테스트는 매 단계 동반**한다.
+
+### v9 · 실제 DB와 영속화
+
+1. 사용자 추가 결정에 따라 **Prisma + Supabase의 PostgreSQL** 조합을 우선 설계한다. 패키지 설치·DB 연결·서비스 생성은 아직 수행하지 않았다. 연결 방식·마이그레이션·트랜잭션·실행 환경의 적합성을 확인한다. 기존 Prisma/Drizzle 비교는 선택 전 기록이며, SQLite는 이전 논의에서 생략하기로 했다.
+2. 게시글만 DB로 바꾸지 않는다. 사용자·비밀번호 해시·세션·관리자 신원·운영 이력까지 저장/만료/재시작/여러 인스턴스 동작을 설계한다. 게시글과 인증을 별도 버전으로 나누더라도 배포 전 영속성 제한을 해소해야 한다.
+3. 테이블/키/유일성/FK/인덱스·정렬/검색·시간대·페이지 총계·revision을 정의한다. 서버 저장소 구현을 교체하고 공개 DTO와 정책은 유지한다.
+4. 현재 숨김/복구의 프로세스별 잠금은 분산 동시성을 보장하지 않는다. 상태·revision·이력 변경은 DB 트랜잭션과 조건부 갱신으로 원자성을 검증한다. [PostgreSQL 트랜잭션](https://www.postgresql.org/docs/current/tutorial-transactions.html) 참고.
+5. 현재 이력은 게시글 안에 있고 복구 후 작성자가 글을 삭제하면 함께 사라진다. 영구 감사 로그로 오해하지 말고, 보관 기간·삭제/탈퇴 정책과 분리 이력 보존 여부를 결정한다.
+6. 사용자 DB를 백업한 뒤 별도 환경에서 ID·작성자 연결·시각·기존 필드 기본값을 보존하는 이관을 검증한다. 기존 회원 해시는 알고리즘/메타데이터 보존 또는 명시적 재설정 방안을 택한다. 비밀/해시/쿠키를 문서나 로그에 출력하지 않는다.
+7. 마이그레이션·개발 seed·실제 DB 통합 테스트·실패 복구를 준비한다. MSW 통과만으로 SQL·제약·트랜잭션이 검증되지는 않는다.
+
+완료 기준: 재시작 후 데이터/세션 정책 유지, CRUD·검색·페이징·로그인·소유권·숨김/복구 회귀, 충돌/저장 실패/이관 및 복구 검증. 실제 데이터 삭제·덮어쓰기는 사전 확인한다.
+
+### v10 · 개발/운영 배포와 외부 접속
+
+- 관리형 Next.js 호스팅과 Node/Docker 서버를 비교하고 예산·지역·도메인·DB 연결·로그/백업·운영 부담으로 결정한다. 공급자·계정·유료 상품은 아직 선택하지 않았다.
+- 현재 인증·API는 서버가 필요하므로 정적 export만으로 전체 게시판을 배포할 수 없다. [Next.js 배포](https://nextjs.org/docs/app/getting-started/deploying), [자체 호스팅](https://nextjs.org/docs/app/guides/self-hosting) 기준으로 확인한다.
+- `0.0.0.0`은 수신 바인딩 주소일 뿐 공개 URL이나 배포 완료를 뜻하지 않는다. 공개 네트워크·DNS·HTTPS·reverse proxy/전달 헤더·실제 origin/리다이렉트까지 점검한다.
+- 개발/운영 DB·계정·비밀·쿠키·업로드/로그를 분리한다. preview에서 운영 DB를 쓰지 않는다. json-server나 `.board-auth/`를 임시/인스턴스별 파일 시스템에 그대로 올리면 유실·세션 불일치가 생길 수 있다.
+- 운영에는 개발 기본 관리자 계정이 없다. 별도 안전한 자격 증명과 비밀 관리가 필요하다. 현행 테스트용 `admin/admin1234`를 공개 서버에 그대로 노출하지 않는다.
+- 빌드/기동·health check·에러 로그·백업/복원·롤백 절차와 외부 기기에서 FO/BO 인증·작성·운영 테스트를 확인한다. CI 자동화 도입은 배포 방식에 맞춰 별도 확정한다.
+
+완료 기준: 개발/운영 URL 구분, 외부 사용자 시나리오 통과, 재배포 시 데이터 유지, 인증·쿠키·리다이렉트 정상, 복구 절차 확인. 도메인 구매·비용 발생·공개 배포는 사용자 승인 후 수행한다.
+
+### v11 · 테스트 체계 정리
+
+- 기존 Playwright와 HTTP 통합 검증을 유지하고, 순수 정책·schema·변환 함수 및 동기 UI 테스트를 빠른 계층으로 분리한다.
+- 이 프로젝트의 제안은 **Vitest + React Testing Library + 필요한 API 모킹에 MSW + 핵심 E2E에 Playwright**이다. 설치 확정이 아니며 기존 node:test와의 역할 중복도 정리한다.
+- 테스트 파일 배치·fixture·명령·실패 산출물·DB 격리·측정할 커버리지 범위를 문서화한다. 숫자만 높이는 100% 목표보다 인증/소유권/비공개 노출/충돌/입력 보존 같은 위험을 우선한다.
+- 변경 기능에는 실패 테스트를 먼저 쓰고 최소 구현→리팩토링한다. v9 DB 작업과 v10 배포 smoke test도 이 원칙으로 동반 진행한다.
+
+## 4. 현재 TDD는 적용되는가?
+
+**부분적으로 적용됐다. 전면 TDD라고 말할 수는 없다.** TDD는 도구 이름이 아니라 실패 테스트(Red) → 최소 구현(Green) → 구조 개선(Refactor)의 개발 순서다. 테스트가 존재한다는 사실만으로 과거 작업 전체가 TDD였다는 증거가 되지는 않는다.
+
+- Node 내장 `node:test` 기반 `server.test.mjs`: HTTP 통합 3개.
+- Playwright: 총 18개. 관리자 개발 모드·구조·계약·Query·게시판·운영·디자인을 검사한다. 이 중 순수 계약/캐시/구조 검사도 있으므로 모두 브라우저 E2E 18개로 표현하지 않는다.
+- 기록상 운영 API와 디자인, 모바일 제목 열 너비(72px 재현 → 200px 초과 검증)의 실패 테스트 후 구현/재검증을 확인했다.
+- 직전 코드의 타입·린트·포맷·HTTP 3개·Playwright 18개가 통과했고 Webpack 빌드도 확인했다. 인수인계 및 이번 문서 정리에서는 제품 테스트 전체를 다시 실행한 것은 아니다.
+- Chromium만 설정되어 있다. 모든 브라우저/기기/보조기기에 대한 인증이 아니다. 커버리지도 측정하지 않았다. bkit 계획 일치율은 테스트 커버리지나 보안 인증이 아니다.
+- 현재 직접 도입된 것은 Playwright와 Node test runner다. Vitest·Jest·MSW·RTL은 미도입이다. page.route 및 임시 json-server 오류/지연 제어를 MSW 사용이라고 부르지 않는다.
+
+## 5. 테스트 도구의 정의·사용법·선택 이유
+
+| 도구                                                                                   | 역할                                             | 이 프로젝트에서의 사용/제안                                                                         |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| [Playwright](https://playwright.dev/docs/intro)                                        | 실제 브라우저 자동화·E2E, trace/스크린샷         | 이미 사용. 로그인→작성→수정/삭제, 관리자 운영, URL/뒤로 가기·hydration 확인                         |
+| [Vitest](https://vitest.dev/guide/)                                                    | 단위/통합 테스트 runner, mock·assertion·coverage | 도입 후보. schema·정책·변환 함수·동기 UI를 빠르게 검증. Next.js를 Vite로 전환하는 뜻이 아님         |
+| [Jest](https://jestjs.io/docs/getting-started)                                         | 단위/통합 runner, mock·snapshot·coverage         | Vitest의 대안. 기존 팀 Jest 자산/플러그인이 많다면 합리적. 둘을 같은 역할로 중복 설치할 이유는 없음 |
+| [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/) | 사용자 관점 DOM 상호작용·화면 조회 도구          | Vitest/Jest와 조합. 폼 라벨·오류·버튼 동작 검증. 독립 runner가 아님                                 |
+| [MSW](https://mswjs.io/docs/)                                                          | 브라우저/Node 네트워크 계층 API 모킹             | 성공/빈 결과/401/403/409/500/지연을 재현. runner나 실제 DB의 대체품이 아님                          |
+| Node test runner                                                                       | Node 내장 테스트 실행기                          | 기존 HTTP 통합 유지. 순수 서버 테스트에 충분하다면 억지로 이전하지 않음                             |
+
+### 현재 실행할 수 있는 명령
+
+`side/board`에서 실행한다. 테스트 fixture는 임시 DB·인증 디렉터리·포트를 사용하며 사용자 DB를 수정하면 안 된다. 빌드/브라우저 설치가 필요한 경우 실행 환경과 scripts를 먼저 확인한다.
+
+```bash
+npm run typecheck
+npm run lint
+npm run build -- --webpack
+node --test server.test.mjs
+npm run test:browser
+```
+
+`npm test`는 현재 빌드와 Node HTTP 테스트를 실행하고 Playwright까지 자동 포함하지 않는다. 현재 환경에서 기본 빌드와 Webpack 빌드 선택 이유는 기존 기록을 먼저 확인한다.
+
+### 도입 후 작성 방식 예시 · 아래는 미설치 도구의 설명용
+
+Vitest는 순수 함수/정책을 import해 입력과 기대 결과를 비교한다. 실제 업무 함수로 바꿔 테스트를 먼저 작성하고, RTL은 render 후 라벨/role로 조작·검증한다.
+
+```ts
+import { expect, test } from 'vitest'
+
+test('작성자만 자신의 글을 수정할 수 있다', () => {
+  const canEdit = (authorId: string, memberId: string) => authorId === memberId
+  expect(canEdit('author-1', 'author-1')).toBe(true)
+  expect(canEdit('author-1', 'member-2')).toBe(false)
+})
+```
+
+위 함수는 개념 설명용이며 기존 서버 정책을 대체하지 않는다. Jest는 유사한 test/expect 구조로 작성하되 Next 공식 `next/jest` 설정을 따른다. 설정 후 명령 예시는 `npx vitest run`, 대안 선택 시 `npx jest`이며 현재는 설치하지 않았으므로 실행하지 않는다.
+
+MSW 예시: 실제 API 대신 오류 응답을 반환하고 UI 재시도/오류 안내를 검증한다. [공식 Quick start](https://mswjs.io/docs/quick-start) 기준으로 선택한 runner에 생명주기를 연결한다.
+
+```ts
+import { afterAll, afterEach, beforeAll } from 'vitest'
+import { http, HttpResponse } from 'msw'
+import { setupServer } from 'msw/node'
+
+const mockServer = setupServer(
+  http.get('http://localhost/api/admin/posts', () =>
+    HttpResponse.json({ message: '일시적인 조회 실패' }, { status: 503 })
+  )
+)
+
+beforeAll(() => mockServer.listen({ onUnhandledRequest: 'error' }))
+afterEach(() => mockServer.resetHandlers())
+afterAll(() => mockServer.close())
+```
+
+URL과 응답 본문은 실제 호출 주소/프로젝트 응답 계약에 맞춰야 한다. 브라우저 모킹과 별도 Next 서버 프로세스의 fetch 모킹은 범위가 다르므로 이 Node setup 하나로 전체 E2E 네트워크가 가로채진다고 가정하지 않는다. 운영에는 mock worker를 활성화하지 않는다.
+
+**Next.js 제약**: 공식 [Vitest 가이드](https://nextjs.org/docs/app/guides/testing/vitest)와 [Jest 가이드](https://nextjs.org/docs/app/guides/testing/jest)는 async Server Component의 해당 runner 지원 제약을 안내한다. async RSC 페이지는 Playwright E2E로, 추출한 정책/동기 UI는 단위·컴포넌트 테스트로 나눈다. 설치 시 공식 문서와 실제 설치 버전에서 다시 검증한다.
+
+### 실무에서 무엇이 가장 많이 쓰이는가?
+
+[State of JavaScript 2025 테스트 조사](https://2025.stateofjs.com/en-US/libraries/testing/)는 Jest의 넓은 사용과 Vitest의 성장을 설명한다. 다만 자발적 설문 응답자 기준 사용 경험이며 한국 기업 전체나 모든 실무의 시장 점유율이 아니다. 검증하지 않은 2026 순위를 단정하지 않는다. 또한 MSW는 mocking, Playwright는 E2E이므로 runner와 단일 승자로 비교할 수 없다.
+
+Jest의 기존 생태계/팀 자산·통합 기능은 유지 선택의 근거가 될 수 있고 Vitest의 TypeScript/ESM 친화성과 개발 피드백은 신규 도입 검토 이유가 된다. 이는 문서의 기능과 현재 구조에 근거한 선택 판단이지 설문이 증명한 인기도의 인과관계는 아니다. 이 프로젝트에서는 이미 있는 Playwright를 버리지 않고 빠른 테스트 계층을 보완하는 편이 적합하다고 제안한다.
+
+## 6. 기본 완성을 위해 추가 확인할 필수 요소
+
+아래는 모두 이미 완료됐다는 뜻이 아니라 **공개 배포 전 점검 기준**이다. 기존 구현 여부를 확인하고 빈 부분만 보완한다.
+
+| 영역        | 최소 확인 사항                                                                             |
+| ----------- | ------------------------------------------------------------------------------------------ |
+| 데이터      | DB 제약/마이그레이션, 백업과 실제 복원, 이관 검증, 삭제/탈퇴·이력 보관 정책                |
+| 인증·권한   | 서버의 매 요청 권한 검사, 세션 만료/폐기, 안전한 해시·쿠키·HTTPS, CSRF/출처·proxy 설정     |
+| 악용 방지   | 로그인/가입/쓰기 요청 제한, 입력 길이·형식 검증, 사용자 콘텐츠 출력 시 XSS 방지            |
+| 운영 가시성 | 오류 수집·요청 식별·health check, 비밀/쿠키/개인정보 로그 제외, 장애·롤백 절차             |
+| 환경·구조   | 개발/운영 비밀 분리·서버 전용 경계, 재현 가능한 설치, 의존성/라이선스 점검, 사용/실행 문서 |
+| 품질·UX     | 핵심 기능 회귀, 오류/빈 상태/중복 제출, 모바일·키보드/레이블, 실제 404와 접근 차단         |
+| 계정 운영   | 계정 복구·삭제 문의 절차, 비밀번호 재설정/이메일 확인이 필요한 서비스인지 결정             |
+
+보안 검토 기준은 [OWASP Authorization](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html) 등의 최소 권한·매 요청 검사 원칙을 참고한다. 권한 세분화 보류가 기존 기본 보안을 생략한다는 뜻은 아니다.
+
+댓글·첨부파일·리치 에디터·소셜 로그인·실시간 알림은 제품 요구에 따른 선택 사항이다. Redis·queue·microservices·Zustand·공통 서버/CDN·Storybook도 현재 기본 게시판의 필수품으로 일괄 도입하지 않는다. 실제 필요/측정 근거가 생길 때 검토한다.
+
+## 7. 보류 항목과 사용자 작업 방식
+
+- 관리자 조회/운영 권한 분리, 정책에 따른 메뉴/버튼과 서버 API 403 검증: **추후 적용**. 현재 모든 로그인 관리자는 같은 운영 기능을 가진다.
+- 관리자 IP 허용 정책: 추후 적용. 현재 IP 제한이 없으며 공개 가입과는 별개다.
+- 공통 코드 패키지·공통 서버/CDN 분리, 공유 선택 ID가 실제 필요할 때의 Zustand: 추후 검토.
+- 사용자는 모듈화·재사용·공통 분리·적절한 JSDoc·Prettier 등을 선호한다. OOP를 무조건 클래스화로 해석하지 않는다.
+- 근거는 공식 문서와 사용자가 제공한 프로젝트를 우선한다. 사실/제안/측정 결과를 구분하고 성능·TDD·보안 완전성을 과장하지 않는다.
+- 참고 프로젝트: [pr_psts frontend](https://github.com/shoon0615/pr_psts/tree/main/frontend), [provider](<https://github.com/shoon0615/pr_psts/blob/main/frontend/app/(default-layout)/provider.tsx>), [Bulletproof Next src](https://github.com/alan2207/bulletproof-react/tree/master/apps/nextjs-app/src), [이전 FO](https://github.com/shoon0615/pr_board_fo_ui2), [Docker frontend](https://github.com/shoon0615/docker_project/tree/main/frontend), [Docker Next board](https://github.com/shoon0615/docker_project/tree/main/nextjs/board).
+- bkit·Superpowers를 다음 구현 착수부터 사용한다. 2차 구조 리팩토링에서 bkit을 누락했던 사실은 notes에 기록됐으며 사후에 수행했다고 바꾸지 않는다. 이후 운영/화면 작업의 실제 bkit 수행과 별개다. 이전 인수인계 문서 정리는 새 bkit PDCA 실행을 하지 않았다.
+- bkit 자동 분석은 고정 설계 문서 경로 때문에 notes를 인식하지 못한 적이 있다. 더미 문서로 통과시키지 말고 수동 대조 여부와 제약을 기록한다.
+- 버전별 이력과 후속 요구는 README와 notes에 유지하고 개별 버전·인수인계 문서를 다시 만들지 않는다.
+- **commit 요청은 push 포함**이다. Git 변경을 확인하고 사용자 DB·비밀·외부 사본을 자동 포함하지 않는다.
+- 첫 대화에 Codex 버전 `26.1007.21434` 고정 요구가 있었지만 이 문서 조사에서는 현재 고정 적용 여부를 검증하지 않았다. 이번 DB/배포 계획으로 자동 업데이트 설정까지 완료됐다고 주장하지 않는다.
+
+### 설명과 구현 선호
+
+설명은 용어 정의 → 흐름 → 현재 코드나 예시 → 짧은 실습 순서를 선호합니다. 공통 폼은 useController 기반 재사용 구조를 사용하며 중요한 공개 함수·컴포넌트에는 적절한 JSDoc을 작성합니다. 불필요한 추상화나 전체 파일 재포맷은 피합니다. Next.js 코드 변경 전 적용 범위 AGENTS.md와 설치된 Next.js 문서를 확인합니다. 테스트는 임시 DB·인증 디렉터리·포트를 사용하고 기존 서버는 임의 종료하지 않습니다.

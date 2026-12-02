@@ -15,3 +15,12 @@ next-env.d.ts
 
 # 로컬 회원·세션 데이터
 /.board-auth/
+
+# 서버 비밀과 생성된 Prisma Client
+.env*
+!.env.example
+/src/generated/prisma/
+/.board-backups/
+
+# Local Supabase CA certificates
+.certs/

@@ -20,7 +20,7 @@ const authorOptions = [
 
 /** URL의 검색 조건을 폼에 반영하고 제출 시 첫 페이지로 이동합니다. */
 export function AdminSearchForm() {
-  const { conditions, setConditions } = useAdminConditions()
+  const { conditions, refreshConditions } = useAdminConditions()
   const form = useSchemaForm<Filters>(filterSchema, {
     values: { q: conditions.q, author: conditions.author, visibility: conditions.visibility }
   })
@@ -29,7 +29,7 @@ export function AdminSearchForm() {
     <Form
       form={form}
       role="search"
-      onSubmit={(filters) => setConditions({ ...conditions, ...filters, page: 1 })}
+      onSubmit={(filters) => refreshConditions({ ...conditions, ...filters, page: 1 })}
       className="my-5 flex flex-wrap items-center gap-2"
     >
       <FormTextField<Filters>
@@ -47,7 +47,7 @@ export function AdminSearchForm() {
         size="small"
         options={visibilityOptions}
       />
-      <Button type="submit" variant="contained">
+      <Button type="submit" variant="contained" disabled={!form.formState.isReady}>
         검색
       </Button>
       {(conditions.q || conditions.author !== 'all' || conditions.visibility !== 'all') && (
