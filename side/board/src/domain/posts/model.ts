@@ -15,9 +15,13 @@ export const postInputSchema = z.object({
 
 export type PostInput = z.infer<typeof postInputSchema>
 
-export type Post = PostInput & {
-  id: string
-  createdAt: string
-  authorId?: string | null
-  authorName?: string | null
-}
+export const postSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  content: z.string(),
+  createdAt: z.iso.datetime(),
+  authorId: z.string().nullish(),
+  authorName: z.string().nullish()
+})
+export type Post = z.infer<typeof postSchema>
+export type PostAuthor = { id: string; displayName: string }

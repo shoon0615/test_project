@@ -1,11 +1,12 @@
 import Link from 'next/link'
+import { paths } from '@/config/paths'
 import { notFound } from 'next/navigation'
 import { PostActions } from '@/features/posts/components/post-actions'
 import { Button } from '@/common/components/ui/button'
-import { currentMember } from '@/features/auth/server/session'
-import { ownsPost } from '@/features/posts/server/access'
-import { formatPostDate } from '@/features/posts/format-date'
-import { findPost } from '@/features/posts/server/repository'
+import { currentMember } from '@/domain/auth/server/member-session'
+import { ownsPost } from '@/domain/posts/policy'
+import { formatPostDate } from '@/domain/posts/format-date'
+import { findPost } from '@/domain/posts/server/repository'
 
 export const dynamic = 'force-dynamic'
 
@@ -29,7 +30,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
           <PostActions key={post.id} post={post} />
         ) : (
           <Button asChild variant="outline">
-            <Link href="/" prefetch={false}>
+            <Link href={paths.home} prefetch={false}>
               목록
             </Link>
           </Button>

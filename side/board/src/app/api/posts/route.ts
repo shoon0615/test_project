@@ -1,6 +1,7 @@
 import { postJson, readPostInput } from '@/features/posts/server/http'
+import { paths } from '@/config/paths'
 import { requirePostMember } from '@/features/posts/server/access'
-import { createPost, listPostPage, listPosts } from '@/features/posts/server/repository'
+import { createPost, listPostPage, listPosts } from '@/domain/posts/server/repository'
 
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams
@@ -18,5 +19,5 @@ export async function POST(request: Request) {
   if ('error' in input) return postJson({ error: input.error }, input.status)
 
   const post = await createPost(input, member)
-  return postJson(post, 201, { Location: '/api/posts/' + post.id })
+  return postJson(post, 201, { Location: paths.api.post(post.id) })
 }

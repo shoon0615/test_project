@@ -1,10 +1,10 @@
-import { credentialsSchema, signupSchema } from '@/features/auth/model'
+import { credentialsSchema, signupSchema } from '@/domain/auth/model'
 import {
   authenticateMember,
   endSession,
   registerMember,
   startSession
-} from '@/features/auth/server/session'
+} from '@/domain/auth/server/member-session'
 import { noStoreJson as postJson } from '@/common/server/json-response'
 import { readJsonInput } from '@/common/server/read-json-input'
 import { acceptsWriteOrigin } from '@/common/server/request-origin'

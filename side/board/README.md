@@ -39,7 +39,7 @@ side/board/
 │   ├── app/                         # Next.js 화면과 URL
 │   │   ├── layout.tsx                # 공통 화면 틀
 │   │   ├── globals.css               # 공통 스타일
-│   │   ├── (board)/                  # / — 게시글 목록과 로딩 경계
+│   │   ├── (board)/                  # / — 목록·로딩·_components 화면 조합
 │   │   ├── admin/                    # 관리자 로그인·오류·404·공급자·테마
 │   │   │   └── (protected)/          # 서버 인증 후 렌더링하는 관리자 화면
 │   │   │       ├── (list)/           # /admin — 목록·로딩·Suspense
@@ -50,19 +50,24 @@ side/board/
 │   │       ├── route.ts              # /api/posts — 목록·작성
 │   │       └── [id]/route.ts           # /api/posts/{id} — 상세·수정·삭제
 │   ├── common/                      # 게시판에 독립적인 재사용 코드
-│   │   ├── components/              # ui·form·feedback·navigation·providers
+│   │   ├── components/              # ui·form·table·feedback·navigation·providers
 │   │   ├── lib/                     # HTTP 클라이언트·QueryClient·유틸리티
 │   │   └── server/                  # JSON 요청·응답·요청 출처 검사
+│   ├── config/                      # 화면/API 경로·서버 환경 검증
+│   ├── domain/                      # FO·BO가 공유하는 업무 코드
+│   │   ├── posts/                   # 게시글 계약·작성자 정책·서버 저장소
+│   │   └── auth/                    # 회원 계약·독립 회원/관리자 세션
 │   └── features/
-│       ├── posts/                   # FO 컴포넌트·모델·API·서버 저장소
-│       ├── auth/                    # 회원 폼·모델·API·서버 세션
-│       └── admin-posts/             # BO 컴포넌트·모델·URL·조회 옵션·훅·서버 조회
+│       ├── posts/                   # FO 컴포넌트·작업별 API·요청 권한 검사
+│       ├── auth/                    # 회원 폼·로그인/가입/로그아웃 API
+│       └── admin-posts/             # BO 열·조건·조회 옵션·훅·서버 조회
 ├── db.json                         # 게시글 저장 파일
 ├── components.json                 # shadcn/ui 컴포넌트 추가 설정
 ├── postcss.config.mjs               # Tailwind CSS 빌드 설정
 ├── docs/notes.md                    # 버전별 작업 기록과 학습 노트
 ├── server.test.mjs                  # 화면과 API 통합 테스트
 ├── tests/                          # Playwright 브라우저·URL·캐시 회귀 검증
+├── eslint.config.mjs               # Next.js·TypeScript·의존 방향·순환 참조 검사
 ├── package.json                     # 의존성과 실행 명령
 └── tsconfig.json                    # TypeScript 설정과 @/ 경로 별칭
 ```
@@ -71,12 +76,17 @@ side/board/
 
 ### 리팩토링 검증
 
+**2차 리팩토링 요약 · 2026-12-02** · Bulletproof React를 다시 분석해 공통 `Form`·HTML 필드·MUI 표, 작업별 API, 경로 생성·서버 환경 검증, ESLint 의존 경계를 적용했습니다. FO·BO 공유 모델·저장소·세션은 `domain`, 화면 조합은 `app`, 업무에 독립적인 부품은 `common`에 둡니다. API와 저장소의 응답은 Zod로 검증하고 기존 FO 서버 렌더링·BO Query/nuqs·인증·로딩/404 정책은 유지합니다. [전후 비교와 적용 근거](docs/notes.md#2026-12-02--2차-리팩토링--bulletproof-react-벤치마킹)
+
+2차 검증은 Webpack 운영 빌드, 타입·ESLint 검사, HTTP 테스트 3개와 Playwright 13개를 모두 통과했습니다. 새 검증에는 잘못된 환경·응답 계약, 모듈 경계, 공통 폼의 라벨/오류 연결·동시 제출 차단·저장 실패 복구를 포함합니다. 변경 파일의 Prettier와 문서 링크도 확인했습니다. 개발 서버를 재시작한 뒤 실제 FO 목록과 관리자 로그인·검색·새로고침·로그아웃에서도 hydration/MUI 오류가 없음을 확인했습니다. 사용자 요청에 따라 2차 리팩토링으로 커밋하며 원격 반영 상태는 Git 기록으로 확인합니다. 이번 단계의 bkit 절차 누락과 이후 근거 중심 작업 기준도 [학습 노트](docs/notes.md#2026-12-02--2차-리팩토링--bulletproof-react-벤치마킹)에 명시했습니다.
+
 **1차 리팩토링 요약** · 경로 연결(`app`), 업무별 기능(`features`), 공통 코드(`common`)를 분리했습니다. 관리자 공급자와 검색·표·페이징·조회 로직을 모듈화하고, nuqs URL 관리·서버 Hydration·의도 기반 prefetch·로딩/오류/404·폼 지연 로딩을 적용했습니다. 구조의 재사용성과 데이터 흐름을 정리한 작업이며, 별도 공통 서버·CDN 배포나 성능 개선 수치 측정은 후속 범위입니다. [전후 비교와 커밋 범위](docs/notes.md#2026-12-01--1차-리팩토링-요약)
 
 리팩토링 구현과 회귀 검증을 완료했습니다. 타입 검사, Webpack 운영 빌드, HTTP 통합 테스트 3개와 Playwright 테스트 8개(운영 브라우저 5개·개발 모드 1개·URL/캐시 2개)가 통과했습니다. FO 회원가입·로그인·작성·수정·삭제, BO 검색·정렬·필터·URL 복원, Hydration·prefetch·오류 복구·영역별 404를 확인했습니다. MUI 사용자 정의 링크의 `nativeButton={false}` 설정과 키보드 이동도 검증했습니다. FO 목록은 `(board)/loading.tsx`가 자동 Suspense 경계를 생성합니다. 검증 범위와 후속 작업은 [인수인계](docs/handoff.md#리팩토링-완료와-후속-작업)에 기록했습니다.
 
 ```bash
 npm run typecheck
+npm run lint
 npm run build
 node --test server.test.mjs
 npx playwright install --with-deps chromium

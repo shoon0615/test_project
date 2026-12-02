@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { paths } from '@/config/paths'
 import { IntentLink } from '@/common/components/navigation/intent-link'
 import { Search } from 'lucide-react'
 import { PostPagination } from '@/features/posts/components/post-pagination'
@@ -7,9 +8,9 @@ import { SignOutButton } from '@/features/auth/components/sign-out-button'
 import { Button } from '@/common/components/ui/button'
 import { Input } from '@/common/components/ui/input'
 import { Label } from '@/common/components/ui/label'
-import { formatPostDate } from '@/features/posts/format-date'
-import { currentMember } from '@/features/auth/server/session'
-import { listPostPage } from '@/features/posts/server/repository'
+import { formatPostDate } from '@/domain/posts/format-date'
+import { currentMember } from '@/domain/auth/server/member-session'
+import { listPostPage } from '@/domain/posts/server/repository'
 import { firstSearchParam } from '@/common/lib/search-params'
 
 type SearchParams = { q?: string | string[]; page?: string | string[] }
@@ -36,17 +37,17 @@ export async function PostBoard({ searchParams }: { searchParams: Promise<Search
           ) : (
             <>
               <Button asChild variant="outline">
-                <Link href="/login">로그인</Link>
+                <Link href={paths.auth.login}>로그인</Link>
               </Button>
               <Button asChild>
-                <Link href="/signup">회원가입</Link>
+                <Link href={paths.auth.signup}>회원가입</Link>
               </Button>
             </>
           )}
         </div>
       </header>
       <form
-        action="/"
+        action={paths.home}
         method="get"
         role="search"
         className="mt-5 rounded-lg border border-border bg-accent/35 p-3 sm:p-4"
@@ -67,7 +68,7 @@ export async function PostBoard({ searchParams }: { searchParams: Promise<Search
           </Button>
           {query && (
             <Button asChild variant="outline">
-              <Link href="/">초기화</Link>
+              <Link href={paths.home}>초기화</Link>
             </Button>
           )}
         </div>
@@ -90,7 +91,7 @@ export async function PostBoard({ searchParams }: { searchParams: Promise<Search
           >
             <IntentLink
               className="min-w-0 wrap-anywhere font-medium hover:underline"
-              href={`/posts/${encodeURIComponent(post.id)}`}
+              href={paths.posts.detail(post.id)}
             >
               {post.title}
             </IntentLink>

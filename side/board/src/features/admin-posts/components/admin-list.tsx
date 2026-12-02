@@ -1,4 +1,5 @@
 'use client'
+import { paths } from '@/config/paths'
 
 import Box from '@mui/material/Box'
 import Paper from '@mui/material/Paper'
@@ -20,7 +21,7 @@ export function AdminList() {
     return (
       <main>
         <p role="alert">관리자 인증을 다시 확인해 주세요.</p>
-        <a href="/admin/login">관리자 로그인</a>
+        <a href={paths.admin.login()}>관리자 로그인</a>
       </main>
     )
   }
@@ -49,7 +50,7 @@ export function AdminList() {
             관리자 전용 · 읽기 전용
           </Typography>
         </Box>
-        <Box component="form" action="/api/admin/session" method="post">
+        <Box component="form" action={paths.api.adminSession} method="post">
           <input type="hidden" name="action" value="logout" />
           <Button type="submit">로그아웃</Button>
         </Box>

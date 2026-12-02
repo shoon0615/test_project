@@ -3,9 +3,9 @@ import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'no
 import { link, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { cookies } from 'next/headers'
-import type { Credentials, SignupInput } from '@/features/auth/model'
+import type { Credentials, SignupInput, Member } from '@/domain/auth/model'
+import { getServerConfig } from '@/config/server'
 
-export type Member = { id: string; displayName: string }
 type Account = Member & { salt: string; passwordHash: string }
 type Session = { member: Member; expiresAt: number }
 
@@ -13,7 +13,7 @@ const cookieName = 'board_session'
 const sessionSeconds = 60 * 60 * 24 * 7
 
 function storagePath(kind: 'accounts' | 'sessions', key: string) {
-  return join(process.env.BOARD_AUTH_DIR ?? join(process.cwd(), '.board-auth'), kind, key + '.json')
+  return join(getServerConfig().authDirectory, kind, key + '.json')
 }
 
 function fileError(error: unknown, code: string) {

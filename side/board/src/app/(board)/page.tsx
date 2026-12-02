@@ -1,4 +1,4 @@
-import { PostBoard } from '@/features/posts/server/post-board'
+import { PostBoard } from '@/app/(board)/_components/post-board'
 
 export const dynamic = 'force-dynamic'
 

@@ -1,7 +1,7 @@
 import 'server-only'
 import type { Conditions, Result } from '../model'
-import { formatPostDate } from '@/features/posts/format-date'
-import { listPosts } from '@/features/posts/server/repository'
+import { formatPostDate } from '@/domain/posts/format-date'
+import { listPosts } from '@/domain/posts/server/repository'
 
 export async function listAdminPosts(conditions: Conditions): Promise<Result> {
   const posts = (await listPosts())

@@ -1,6 +1,6 @@
 import { postJson, postNotFound, readPostInput } from '@/features/posts/server/http'
 import { requirePostOwner } from '@/features/posts/server/access'
-import { findPost, removePost, updatePost } from '@/features/posts/server/repository'
+import { findPost, removePost, updatePost } from '@/domain/posts/server/repository'
 
 type PostRoute = { params: Promise<{ id: string }> }
 

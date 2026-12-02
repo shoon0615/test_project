@@ -1,6 +1,7 @@
 import { IntentLink as Link } from '@/common/components/navigation/intent-link'
 import { ChevronsLeft, ChevronsRight, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Button } from '@/common/components/ui/button'
+import { paths } from '@/config/paths'
 import {
   Pagination,
   PaginationContent,
@@ -8,13 +9,6 @@ import {
   PaginationItem,
   PaginationLink
 } from '@/common/components/ui/pagination'
-
-function pageHref(query: string, page: number) {
-  const params = new URLSearchParams()
-  if (query) params.set('q', query)
-  if (page > 1) params.set('page', String(page))
-  return params.size ? `/?${params}` : '/'
-}
 
 function visiblePages(page: number, totalPages: number) {
   if (totalPages <= 7) return Array.from({ length: totalPages }, (_, index) => index + 1)
@@ -47,7 +41,7 @@ export function PostPagination({ query, page, totalPages }: PostPaginationProps)
           </Button>
         ) : (
           <PaginationLink asChild size="icon-sm" aria-label={label}>
-            <Link href={pageHref(query, target)}>
+            <Link href={paths.posts.list(query, target)}>
               <Icon aria-hidden="true" />
             </Link>
           </PaginationLink>
@@ -70,7 +64,7 @@ export function PostPagination({ query, page, totalPages }: PostPaginationProps)
                 size="icon-sm"
                 aria-label={`${number}페이지`}
               >
-                <Link href={pageHref(query, number)}>{number}</Link>
+                <Link href={paths.posts.list(query, number)}>{number}</Link>
               </PaginationLink>
             </PaginationItem>
           )

@@ -10,11 +10,18 @@ export type Conditions = Filters & {
   order: 'asc' | 'desc'
   page: number
 }
-export type Row = {
-  id: string
-  title: string
-  author: string
-  createdAt: string
-  dateLabel: string
-}
-export type Result = { rows: Row[]; total: number; page: number; totalPages: number }
+export const rowSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  author: z.string(),
+  createdAt: z.iso.datetime(),
+  dateLabel: z.string()
+})
+export const resultSchema = z.object({
+  rows: rowSchema.array(),
+  total: z.number().int().nonnegative(),
+  page: z.number().int().positive(),
+  totalPages: z.number().int().nonnegative()
+})
+export type Row = z.infer<typeof rowSchema>
+export type Result = z.infer<typeof resultSchema>

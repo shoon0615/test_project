@@ -71,6 +71,7 @@ export async function startTestServer({ development = false, bundler = 'turbopac
     ],
     {
       cwd: serverDirectory,
+      detached: process.platform !== 'win32',
       env: {
         ...process.env,
         JSON_SERVER_URL: storageUrl,
@@ -86,11 +87,18 @@ export async function startTestServer({ development = false, bundler = 'turbopac
   server.stderr.on('data', (chunk) => errors.push(chunk.toString()))
   if (development) server.stderr.pipe(process.stderr)
   async function close() {
-    if (server.exitCode === null && server.signalCode === null) {
-      const exited = once(server, 'exit')
+    const exited =
+      server.exitCode === null && server.signalCode === null ? once(server, 'exit') : null
+    if (process.platform !== 'win32') {
+      try {
+        process.kill(-server.pid, 'SIGTERM')
+      } catch (error) {
+        if (error.code !== 'ESRCH') throw error
+      }
+    } else if (exited) {
       server.kill()
-      await exited
     }
+    if (exited) await exited
     output.close()
     storage.closeAllConnections()
     await new Promise((resolve) => storage.close(resolve))

@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react'
+import { paths } from '@/config/paths'
 import { redirect } from 'next/navigation'
-import { getAdminAccess } from '@/features/admin-posts/server/admin-access'
+import { getAdminAccess } from '@/domain/auth/server/admin-session'
 import { AdminProvider } from '../provider'
 
 /** 인증을 확인한 뒤에만 관리자 공급자와 스트리밍 경계를 렌더링합니다. */
 export default async function ProtectedAdminLayout({ children }: { children: ReactNode }) {
-  if ((await getAdminAccess()) !== 'allowed') redirect('/admin/login')
+  if ((await getAdminAccess()) !== 'allowed') redirect(paths.admin.login())
   return <AdminProvider>{children}</AdminProvider>
 }

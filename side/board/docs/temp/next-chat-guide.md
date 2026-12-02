@@ -12,29 +12,35 @@
 
 ## 현재 구현
 
-공급자·공통 모듈 분리와 Next.js 데이터 흐름 리팩토링은 구현·검증을 완료하고 1차 커밋 범위로 정리했습니다. 실제 로컬·원격 상태는 `git status --short --branch`로 확인합니다. [전후 비교 요약](../notes.md#2026-12-01--1차-리팩토링-요약), [인수인계](../handoff.md#리팩토링-완료와-후속-작업)와 [상세 작업 기록](../notes.md#공급자와-공통-모듈-분리)에 검증 범위와 선택 이유를 기록했습니다.
+1차 커밋 `f714267c` 위에 Bulletproof React 벤치마킹 2차 리팩토링을 적용하고 사용자 요청으로 커밋 범위를 정리했습니다. 실제 로컬·원격 상태는 `git status --short --branch`로 확인합니다. 이번 단계에서는 bkit 절차가 누락되었으며, 다음 작업부터 착수 시 bkit·Superpowers 적용과 공식 문서·사용자 참고 URL의 근거를 확인합니다. [2차 전후 비교](../notes.md#2026-12-02--2차-리팩토링--bulletproof-react-벤치마킹), [인수인계](../handoff.md#리팩토링-완료와-후속-작업)와 [1차 작업 기록](../notes.md#공급자와-공통-모듈-분리)을 함께 확인합니다.
 
 | 파일 | 역할 |
 | --- | --- |
 | `src/app/admin/(protected)/layout.tsx`, `src/app/admin/provider.tsx` | 서버 인증 후 관리자 범위의 MUI·nuqs·Query 공급자 조합 |
 | `src/common/lib/query-client.ts`, `src/common/components/providers/query-provider.tsx` | QueryClient 생성·재시도 정책·브라우저 인스턴스 유지·개발용 Devtools |
 | `src/features/admin-posts/components/admin-list.tsx` | 검색·표·페이지 조합, 조회 상태와 인증 오류 처리 |
-| `src/features/admin-posts/components/admin-post-table.tsx`, `admin-pagination.tsx` | 데이터 기반 표 열·정렬과 페이징 표시 |
+| `src/features/admin-posts/components/admin-post-columns.tsx`, `admin-post-table.tsx`, `admin-pagination.tsx` | 업무 열·정렬·상세 링크와 공통 표/페이징 조합 |
 | `src/features/admin-posts/components/admin-condition-link.tsx` | 조건별 API prefetch와 nuqs 탐색 |
-| `src/features/admin-posts/components/admin-search-form.tsx` | 검색 폼의 `FormProvider`, 조건 제출, 작성자 선택지 |
+| `src/features/admin-posts/components/admin-search-form.tsx` | 공통 Form·MUI 필드, 조건 제출, 작성자 선택지 |
+| `src/common/components/form/form.tsx`, `form-field.tsx`, `use-schema-form.ts` | 공통 제출 잠금·서버 오류·RHF/Zod·HTML 필드 접근성 |
+| `src/common/components/table/data-table.tsx` | 업무에 독립적인 MUI 행·열·셀 표시 |
 | `src/common/components/form/form-text-field.tsx` | `useController`와 MUI를 연결한 재사용 텍스트 필드 |
 | `src/common/components/form/form-select-field.tsx` | `useController`, 선택지, MUI를 연결한 재사용 선택 필드 |
 | `src/features/admin-posts/model.ts` | 조건·결과 타입과 Zod 폼 검증 규칙 |
 | `src/features/admin-posts/search-params.ts` | nuqs parser·loader·serializer로 URL 조건 파싱과 주소 생성 |
-| `src/features/admin-posts/queries.ts`, `api.ts` | 조회 키·query options와 취소 가능한 HTTP 요청 |
+| `src/features/admin-posts/queries.ts`, `api/get-posts.ts` | 조회 키·query options와 응답 검증·취소 가능한 HTTP 요청 |
 | `src/features/admin-posts/hooks/use-admin-conditions.ts` | nuqs로 URL 조건 변경과 이력 복원 |
 | `src/features/admin-posts/hooks/use-admin-posts.ts` | 조건별 브라우저 조회와 TanStack Query 캐시 |
 | `src/features/admin-posts/server/admin-posts-results.tsx` | 요청별 서버 fetchQuery·dehydrate·HydrationBoundary |
 | `src/features/admin-posts/server/list-admin-posts.ts` | 필터 → 정렬 → 페이지 분리 순서의 서버 조회 |
-| `src/features/admin-posts/server/admin-access.ts` | FO와 독립된 관리자 세션으로 화면·API 접근 검사 |
-| `src/features/posts/`, `src/features/auth/` | FO 게시글·회원의 모델·API·컴포넌트·서버 처리 |
+| `src/domain/auth/server/admin-session.ts` | FO와 독립된 관리자 세션으로 화면·API 접근 검사 |
+| `src/domain/` | FO/BO 공유 업무 모델·정책·저장소·세션 |
+| `src/config/` | 경로 계약·서버 환경 검증과 비밀 설정 경계 |
+| `src/app/(board)/_components/post-board.tsx` | 게시글·회원 기능의 서버 화면 조합 |
+| `src/features/posts/`, `src/features/auth/` | FO 게시글·회원의 작업별 API·폼·화면 부품 |
 | `src/common/` | 업무에 독립적인 UI·폼·상태 표시·IntentLink·HTTP·서버 요청 유틸리티 |
 | `.prettierrc.json`, `.prettierignore` | 프로젝트 형식 규칙과 제외 대상 |
+| `eslint.config.mjs` | Next.js·TypeScript·레이어 의존·내부 순환·클라이언트 서버 import 검사 |
 
 검색 폼은 URL 조건을 초기값으로 사용하고, 제출 시 검색 조건을 주소에 반영하며 1페이지로 이동합니다. 공통 필드는 `FormProvider` 안에서 사용하며 React Hook Form의 필드 값과 오류를 MUI에 연결합니다. 새로운 필드가 필요할 때는 이 패턴을 참고하되 실제 요구를 먼저 확인합니다. 서버에서 조회한 데이터는 TanStack Query, 공유 가능한 검색 조건은 URL이 담당합니다.
 
@@ -46,12 +52,13 @@
 - `shoon0615/pr_board_fo_ui2`: 게시판 그리드와 열 데이터 분리.
 - `shoon0615/docker_project/nextjs/board`: 기능별 폴더와 폼 구성.
 - `shoon0615/docker_project/frontend`: Vite 기본 구조. 이번 폼 추상화에 직접 가져올 패턴은 확인하지 못함.
+- `alan2207/bulletproof-react/apps/nextjs-app`: 공통 Form·선언형 표·작업별 API·경로/환경 설정·ESLint 경계. 원본은 Next.js 14이므로 현재 설치된 Next.js 16 문서에 맞춰 적용했고 필요하지 않은 전역 상태·패키지는 추가하지 않았습니다.
 
 전체 코드를 복사하지 않고 현재 필요한 패턴만 적용했습니다. 상세한 변경 내용은 [작업 기록](../notes.md#버전별-작업-기록)과 [계획](../01-plan/features/bo-structure.plan.md)·[설계](../02-design/features/bo-structure.design.md)·[검증](../03-analysis/bo-structure.analysis.md)·[보고](../04-report/bo-structure.report.md)를 참고하세요.
 
 ## 검증과 남은 일
 
-- 최종 코드의 `npm run typecheck`, `npm run build -- --webpack`, `node --test server.test.mjs`(3개)가 통과했습니다. 커밋 전 기존 운영 빌드로 HTTP 테스트를 재실행하고 `npm run test:browser` 전체 8개도 통과했습니다. 운영 테스트는 사전 빌드와 임시 DB·계정·포트를 사용하고, 개발 테스트는 임시 소스 사본과 Turbopack으로 실행 중인 개발 서버와 충돌을 피합니다.
+- 2차 코드의 `npm run typecheck`, `npm run build -- --webpack`, `node --test server.test.mjs`(3개)와 `npm run test:browser` 전체 13개가 통과했습니다. 추가한 의존 경계·환경/응답 계약과 FO 공통 폼의 접근성·이중 제출도 검증합니다. `npm run lint`로 구조 규칙을 검사합니다. 운영 테스트는 사전 빌드와 임시 DB·계정·포트를 사용하고, 개발 테스트는 임시 소스 사본과 Turbopack으로 실행 중인 개발 서버와 충돌을 피합니다.
 - `src`의 TypeScript/TSX와 새 테스트·설정 파일은 Prettier 검사를 통과했습니다. 기존 `server.test.mjs` 등에는 형식 차이가 남아 있으며 전체 자동 변경은 하지 않았습니다. `npm run format`은 프로젝트 전체를 수정하므로 실행 전 범위를 확인하세요.
 - 브라우저에서 검색·초기화·작성자 필터·정렬·페이지 이동·뒤로 가기·새로고침, prefetch 재사용, 오류 재시도·인증 만료, 모바일 표시와 영역별 404를 확인했습니다. FO 회원가입·로그인·작성·수정·삭제·저장 실패 입력 보존도 확인했습니다.
 - 관리자 인증은 FO 회원과 별도의 세션을 사용합니다. 관리자 세션이 없으면 화면은 로그인으로 이동하고 API는 401을 반환합니다.

@@ -23,6 +23,46 @@
 
 ## 버전별 작업 기록
 
+### 2026-12-02 · 2차 리팩토링 · Bulletproof React 벤치마킹
+
+**설계와 실행 계획** · 참고 저장소 `9506629e`의 실제 Next.js 예제에서 API 모듈, 공통 폼·표, 설정, 의존 제한을 재검토했습니다. Next.js 14·React 18·Zod 3용 코드를 복사하지 않고 현재 Next.js 16·React 19·Zod 4와 FO/BO 독립 인증에 맞춥니다. 공유 업무 코드 `domain`과 범용 부품 `common`을 구분하고, 기능 조합은 `app`이 담당합니다. 이번 작업은 기존 기능 유지와 재사용성 개선이며 새로운 관리자 업무 기능·전역 상태·인프라를 추가하는 단계는 아닙니다.
+
+- [x] `config/paths.ts`와 서버 환경 검증 모듈을 만들고 주소·설정의 분산을 줄입니다. 환경 오류에는 비밀 값이 아닌 변수 이름만 표시합니다.
+- [x] 게시글·회원의 공유 모델·저장소·세션을 `domain`으로 분리하고 FO 화면 조합을 `app/(board)/_components`로 이동합니다. 서버 파일은 `server-only` 경계를 유지합니다.
+- [x] 공통 RHF 폼·필드·서버 오류 표시를 FO/BO에 적용합니다. 일반 입력은 `register`, MUI 입력은 `useController`를 유지하고 이중 제출·오류 시 입력 보존·접근성 연결을 검증합니다.
+- [x] 공통 MUI 표는 행·열·셀 렌더링을 제공하고 관리자 열·정렬·경로는 기능에 남깁니다.
+- [x] API를 작업별로 나누고 공통 JSON 응답 처리·Zod 응답 검증을 적용합니다. FO 서버 갱신과 BO Query·nuqs를 유지합니다.
+- [x] ESLint로 `app → features → domain/common` 의존 방향·기능 간 직접 참조·서버 코드의 클라이언트 유입을 검사합니다. 기존 타입·HTTP·브라우저 검증과 새 경계 검증 후 README·notes·인수인계를 갱신합니다.
+
+#### 1차와 비교해 달라진 점
+
+| 영역 | 1차 상태 | 2차 결과 |
+| --- | --- | --- |
+| 공유 업무 코드 | 관리자 조회가 FO 저장소를, 게시글 저장소가 회원 서버 타입을 참조 | `domain/posts`와 `domain/auth`에 공개 계약·정책·서버 구현 배치. 게시글 저장소는 최소 `PostAuthor` 계약만 사용 |
+| 화면 조합 | 게시글 기능 안에서 회원 UI와 세션까지 조합 | `app/(board)/_components/post-board.tsx`에서 기능 연결. 기능끼리 직접 가져오지 않음 |
+| 폼 | FO마다 RHF·라벨·오류·제출 처리가 반복되고 MUI 필드만 공통화 | `useSchemaForm`·`Form`·`FormField`·`FormServerError`로 조합. 제출 잠금은 동기 ref로, 제출 UI는 RHF 상태로 처리 |
+| 필드 접근성 | 각 폼이 오류 ID를 직접 작성 | 공통 HTML 필드의 `useId`로 라벨·설명·오류 연결. 기본 입력은 `register`, MUI는 기존 `useController` 유지 |
+| 표 | 관리자 표에 열·셀·정렬과 MUI 마크업이 함께 존재 | `DataTable<Row>`에는 표시만 두고 `admin-post-columns.tsx`에 게시판 열·정렬·상세 링크 배치. `BaseEntity` 같은 업무 기반 타입을 요구하지 않음 |
+| API | 기능별 단일 `api.ts`와 타입 선언으로 응답 사용 | 작업별 파일과 `requestJson(schema)`로 분리. 성공 상태라도 잘못된 JSON·스키마는 `ResponseFormatError`로 거부 |
+| 설정 | 주소 문자열과 환경 값 접근이 분산 | `config/paths.ts`와 서버 전용 `getServerConfig()`로 모음. 환경 스키마는 비밀 값을 출력하지 않으며 쿠키·관리자 비밀번호를 브라우저에 전달하지 않음 |
+| 경계 검사 | 개발자의 규칙 준수에 의존 | `npm run lint`에서 역참조·기능 간 참조·내부 순환 의존·클라이언트의 서버 import 검사. 실제 위반 예시를 넣는 테스트로 규칙 작동 확인 |
+
+**재사용 예시** · 일반 폼은 `useSchemaForm(schema, options)`로 RHF를 만들고 `<Form form={form} onSubmit={save}>` 안에 `<FormField name="title" label="제목" />`와 `<FormServerError />`를 조합합니다. 현재 공통 훅은 입력·출력 타입이 같은 스키마를 대상으로 하며, 문자열을 숫자로 변환하는 등의 폼이 생기면 RHF의 변환 출력 타입을 별도로 확장합니다. `DataTable`은 `rows`, `columns`, `rowKey`, `label`을 받고 셀 렌더 함수를 호출합니다. 게시판 주소나 조회 함수를 알지 않습니다.
+
+**벤치마킹 후 다르게 적용한 부분** · 참고 예제의 공통 폼과 선언형 표를 채택했지만, 모든 필드를 `Controller`로 바꾸거나 MUI를 교체하지 않았습니다. 예제의 공통 `api-client`가 알림 저장소와 서버 쿠키에 직접 의존하는 방식도 가져오지 않았습니다. 공통 HTTP 모듈은 업무와 알림을 모르고, 서버 쿠키는 `server-only` 모듈이 담당합니다. 예제의 광범위한 공통 API 타입 파일 대신 실제 공유 업무만 `domain`에 둡니다. 필요하지 않은 Redux/Zustand·Storybook·코드 생성기·무한 스크롤·FO Query 캐시는 추가하지 않았습니다.
+
+**조회·갱신 기준** · FO 변경 요청은 공통 폼과 작업별 API를 사용하고 성공 시 기존 `router.refresh()`로 서버 데이터를 갱신합니다. BO는 읽기 전용이므로 사용하지 않는 mutation 훅을 만들지 않았습니다. 관리자 수정 API가 생기면 기존 `adminPostKeys`를 기준으로 관련 조건의 Query 캐시를 무효화합니다. 서버 필수 조회는 실패가 오류 경계로 전달되는 `fetchQuery`를 유지합니다.
+
+**설정과 검사 범위** · ESLint 9·`eslint-config-next` 16.4.6·import 플러그인과 TypeScript resolver를 개발 의존성으로 추가했습니다. 참고 예제의 레거시 `.eslintrc`·`next lint` 대신 flat config·ESLint CLI를 사용합니다. 내부 순환 의존을 검사할 때 외부 패키지는 제외하고 SCC 전체 선계산을 끄므로 프로젝트 검사에 집중합니다. 클라이언트의 직접 서버 import는 ESLint, 간접 서버 의존은 Next.js의 `server-only` 빌드 경계가 검사합니다. 기존 `concurrently` 하위 의존성의 보안 알림은 이번 구조 변경에서 수정하지 않았습니다.
+
+**검증** · Webpack 운영 빌드와 타입 검사, HTTP 통합 테스트 3개 및 Playwright 전체 13개를 통과했습니다. 기존 검색·정렬·URL·인증·404·모바일·Hydration/Suspense 회귀 외에 환경·주소·응답 계약 3개, 의존 경계 2개를 추가했습니다. FO 브라우저 테스트는 빈 입력의 라벨/오류 ID 연결, 저장 실패 입력 보존, 연속 `requestSubmit()`의 요청 1회 보장과 저장 중 Escape 차단까지 검증합니다. 임시 테스트 서버는 POSIX 프로세스 그룹으로 종료해 개발 서버의 자식 프로세스도 함께 정리하며, 보완 후 개발 모드 테스트를 다시 통과했습니다. 소스·새 테스트·설정의 lint/Prettier, 공백 오류와 문서 링크 검사도 통과했습니다. 실제 개발 서버를 기존 3000/3001 포트·`0.0.0.0` 호스트로 재시작하고, 사용자 목록 HTTP 200 및 관리자 로그인·검색·새로고침·로그아웃에서 hydration·nuqs·MUI 오류가 없음을 확인했습니다.
+
+**커밋 범위** · 사용자 요청에 따라 `리팩터링: 2차 구조 정리와 공통 모듈 재사용성 개선`으로 정리합니다. `db.json`과 외부 bkit 테스트 사본은 제외합니다. 구조를 분리한 것이 실행 속도 개선 수치나 별도 공통 서버·CDN 배포를 의미하지는 않습니다. 후속 업무 기능은 관리자 게시글 숨김·복구·운영 기록입니다. 실제 커밋과 원격 반영 상태는 Git 기록으로 확인합니다.
+
+**절차 누락과 다음 작업 기준** · 이번 2차 리팩토링에서는 bkit의 계획·설계·분석·보고 및 상태 갱신을 수행하지 않았습니다. 위 계획과 검증 기록을 bkit 수행 기록으로 간주하지 않습니다. 이후 작업은 시작 시 bkit과 Superpowers의 적용 절차를 확인하고, 공식 문서 또는 사용자가 제공한 참고 저장소의 파일·버전을 근거로 남깁니다. 문서에서 확인한 사실, 프로젝트에 맞춘 설계 판단, 실제 테스트 결과를 구분하며, 근거 없이 성능 개선을 단정하지 않습니다.
+
+**확인한 원본** · [구조와 의존 규칙](https://github.com/alan2207/bulletproof-react/blob/9506629ed003a561c6627735480cce4994244bb4/docs/project-structure.md), [공통 폼](https://github.com/alan2207/bulletproof-react/blob/9506629ed003a561c6627735480cce4994244bb4/apps/nextjs-app/src/components/ui/form/form.tsx), [공통 표](https://github.com/alan2207/bulletproof-react/blob/9506629ed003a561c6627735480cce4994244bb4/apps/nextjs-app/src/components/ui/table/table.tsx), [API 변경 모듈](https://github.com/alan2207/bulletproof-react/blob/9506629ed003a561c6627735480cce4994244bb4/apps/nextjs-app/src/features/discussions/api/create-discussion.ts), [환경 검증](https://github.com/alan2207/bulletproof-react/blob/9506629ed003a561c6627735480cce4994244bb4/apps/nextjs-app/src/config/env.ts).
+
 ### 2026-12-01 · 1차 리팩토링 요약
 
 **목표** · v6 FO와 v7 BO의 병합 이후, 화면에 섞여 있던 공통 설정·조회·표시 코드를 역할별로 나눴습니다. 다른 서비스에서도 공통 코드를 재사용하고, Next.js의 서버 렌더링과 브라우저 캐시를 함께 관리하기 위한 정리입니다.
@@ -242,7 +282,7 @@ FO는 서버 렌더링과 기본 GET 검색을 유지하므로 Query 캐시를 �
 
 ### 2026-11-27 · 버전 2 · TypeScript 적용
 
-**요약** · 화면과 서버 코드를 TypeScript로 바꿨다. 두 곳에서 [게시글 타입](../src/features/posts/model.ts)을 공유한다.
+**요약** · 화면과 서버 코드를 TypeScript로 바꿨다. 두 곳에서 [게시글 타입](../src/domain/posts/model.ts)을 공유한다.
 
 **자세히** · 제목·본문과 서버가 붙이는 ID·작성일을 타입으로 표현했다. npm으로 컴파일러를 설치하고 빌드와 실행을 한 명령으로 묶었다.
 
@@ -326,9 +366,9 @@ JSON 응답
 
 - **화면 상태 표현** · `'loading' \| 'success' \| 'error'`처럼 리터럴 유니언으로 가능한 상태를 정하고, 상태에 따라 로딩·결과·오류 메시지를 표시합니다.
 - **외부 데이터 검사** · API에서 받은 값은 `unknown`으로 다루고 `typeof`나 `in`으로 확인합니다. 타입을 붙이는 것만으로는 도착한 JSON의 형태가 검증되지 않습니다.
-- **타입 공유** · 여러 파일에서 쓰는 타입은 한곳에 두고 `import type`으로 가져옵니다. 이 게시판에서는 화면과 서버가 [model.ts](../src/features/posts/model.ts)의 타입을 공유합니다.
+- **타입 공유** · 여러 파일에서 쓰는 타입은 한곳에 두고 `import type`으로 가져옵니다. 이 게시판에서는 화면과 서버가 [model.ts](../src/domain/posts/model.ts)의 타입을 공유합니다.
 
-**실습** · `src/features/posts/model.ts`에 `const example: PostInput = { title: 123, content: '본문' }`을 추가해 `npm run typecheck`를 실행하세요. 제목을 문자열로 바꿔 통과하는지 확인하고 실습 줄을 지웁니다. [HEROPY · 한눈에 보는 타입스크립트](https://www.heropy.dev/p/WhqSC8)
+**실습** · `src/domain/posts/model.ts`에 `const example: PostInput = { title: 123, content: '본문' }`을 추가해 `npm run typecheck`를 실행하세요. 제목을 문자열로 바꿔 통과하는지 확인하고 실습 줄을 지웁니다. [HEROPY · 한눈에 보는 타입스크립트](https://www.heropy.dev/p/WhqSC8)
 
 ### npm과 설정 파일
 

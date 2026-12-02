@@ -1,5 +1,5 @@
 import { queryOptions } from '@tanstack/react-query'
-import { fetchAdminPosts } from './api'
+import { fetchAdminPosts } from './api/get-posts'
 import type { Conditions } from './model'
 
 export const adminPostKeys = {

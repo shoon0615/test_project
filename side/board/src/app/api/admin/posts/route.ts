@@ -1,6 +1,6 @@
 import { loadConditions } from '@/features/admin-posts/search-params'
 import { listAdminPosts } from '@/features/admin-posts/server/list-admin-posts'
-import { getAdminAccess } from '@/features/admin-posts/server/admin-access'
+import { getAdminAccess } from '@/domain/auth/server/admin-session'
 
 export async function GET(request: Request) {
   const access = await getAdminAccess()

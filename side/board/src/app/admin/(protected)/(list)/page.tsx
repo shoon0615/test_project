@@ -1,8 +1,9 @@
 import { redirect } from 'next/navigation'
+import { paths } from '@/config/paths'
 import { Suspense } from 'react'
 import { AdminPostsResults } from '@/features/admin-posts/server/admin-posts-results'
 import { loadConditions } from '@/features/admin-posts/search-params'
-import { getAdminAccess } from '@/features/admin-posts/server/admin-access'
+import { getAdminAccess } from '@/domain/auth/server/admin-session'
 import { LoadingState } from '@/common/components/feedback/loading-state'
 
 export const dynamic = 'force-dynamic'
@@ -12,7 +13,7 @@ export default async function AdminPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
-  if ((await getAdminAccess()) !== 'allowed') redirect('/admin/login')
+  if ((await getAdminAccess()) !== 'allowed') redirect(paths.admin.login())
   const conditions = await loadConditions(searchParams)
   return (
     <Suspense

@@ -1,12 +1,9 @@
-import type { Post } from '@/features/posts/model'
-import { currentMember } from '@/features/auth/server/session'
+import { currentMember } from '@/domain/auth/server/member-session'
 import { postJson, postNotFound } from '@/features/posts/server/http'
-import { findPost } from '@/features/posts/server/repository'
+import { findPost } from '@/domain/posts/server/repository'
 import { acceptsWriteOrigin } from '@/common/server/request-origin'
 
-export function ownsPost(post: Post, memberId?: string) {
-  return Boolean(memberId && post.authorId === memberId)
-}
+import { ownsPost } from '@/domain/posts/policy'
 
 export async function requirePostMember(request: Request) {
   if (!acceptsWriteOrigin(request)) return postJson({ error: '요청 출처를 확인해 주세요.' }, 403)

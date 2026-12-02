@@ -4,11 +4,11 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { cookies } from 'next/headers'
+import { getServerConfig } from '@/config/server'
 
 const cookieName = 'board_admin_session'
 const sessionSeconds = 8 * 60 * 60
-const sessionDir = () =>
-  process.env.BOARD_ADMIN_AUTH_DIR ?? join(process.cwd(), '.board-auth', 'admin-sessions')
+const sessionDir = () => getServerConfig().adminSessionDirectory
 
 function sessionPath(token: string | undefined) {
   if (!token || !/^[a-f0-9]{64}$/.test(token)) return null
@@ -34,10 +34,7 @@ export const getAdminAccess = cache(readAdminAccess)
 
 /** 개발 환경에서는 별도 설정 없이 테스트 계정을 사용합니다. */
 export function verifyAdminCredentials(username: string, password: string) {
-  const expectedUser =
-    process.env.BOARD_ADMIN_USER ?? (process.env.NODE_ENV === 'development' ? 'admin' : '')
-  const expectedPassword =
-    process.env.BOARD_ADMIN_PASSWORD ?? (process.env.NODE_ENV === 'development' ? 'admin1234' : '')
+  const { adminUsername: expectedUser, adminPassword: expectedPassword } = getServerConfig()
   if (!expectedUser || !expectedPassword || username.length > 128 || password.length > 128)
     return false
   const digest = (value: string) => createHash('sha256').update(value).digest()

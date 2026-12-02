@@ -1,14 +1,15 @@
 'use client'
+import { paths } from '@/config/paths'
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { errorMessage } from '@/common/lib/http-client'
-import { deletePost } from '../api'
+import { deletePost } from '../api/delete-post'
 import dynamic from 'next/dynamic'
 import { Button } from '@/common/components/ui/button'
 import { Dialog, DialogTrigger } from '@/common/components/ui/dialog'
-import type { Post } from '@/features/posts/model'
+import type { Post } from '@/domain/posts/model'
 
 const PostForm = dynamic(() =>
   import('@/features/posts/components/post-form').then((module) => module.PostForm)
@@ -26,7 +27,7 @@ export function PostActions({ post }: { post: Post }) {
     setStatus('삭제 중입니다.')
     try {
       await deletePost(post.id)
-      router.replace('/')
+      router.replace(paths.home)
       router.refresh()
     } catch (error) {
       setStatus(errorMessage(error))
@@ -39,7 +40,7 @@ export function PostActions({ post }: { post: Post }) {
       <p role="status">{status}</p>
       <div className="mt-4 flex flex-wrap justify-end gap-3">
         <Button asChild variant="outline">
-          <Link href="/" prefetch={false}>
+          <Link href={paths.home} prefetch={false}>
             목록
           </Link>
         </Button>

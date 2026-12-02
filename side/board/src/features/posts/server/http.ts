@@ -1,4 +1,4 @@
-import { postInputSchema, type PostInput } from '@/features/posts/model'
+import { postInputSchema, type PostInput } from '@/domain/posts/model'
 import { readJsonInput } from '@/common/server/read-json-input'
 import { noStoreJson } from '@/common/server/json-response'
 

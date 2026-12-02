@@ -1,4 +1,5 @@
 'use client'
+import { paths } from '@/config/paths'
 
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
@@ -23,7 +24,7 @@ export function PostWriter() {
         <PostForm
           onSave={() => {
             setOpen(false)
-            router.replace('/')
+            router.replace(paths.home)
             router.refresh()
           }}
         />

@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
-import { getAdminAccess } from '@/features/admin-posts/server/admin-access'
+import { paths } from '@/config/paths'
+import { getAdminAccess } from '@/domain/auth/server/admin-session'
 
 export const dynamic = 'force-dynamic'
 
@@ -8,12 +9,12 @@ export default async function AdminLoginPage({
 }: {
   searchParams: Promise<{ error?: string }>
 }) {
-  if ((await getAdminAccess()) === 'allowed') redirect('/admin')
+  if ((await getAdminAccess()) === 'allowed') redirect(paths.admin.root)
   const { error } = await searchParams
   return (
     <main>
       <h1>관리자 로그인</h1>
-      <form action="/api/admin/session" method="post" className="mt-5 grid gap-4">
+      <form action={paths.api.adminSession} method="post" className="mt-5 grid gap-4">
         <label>
           관리자 아이디
           <input

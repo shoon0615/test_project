@@ -20,3 +20,6 @@ export const signupSchema = credentialsSchema.extend({
 })
 export const loginFormSchema = credentialsSchema.extend({ displayName: z.string() })
 export type SignupInput = z.infer<typeof signupSchema>
+
+export const memberSchema = z.object({ id: z.string(), displayName: z.string() })
+export type Member = z.infer<typeof memberSchema>

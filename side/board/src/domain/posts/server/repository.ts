@@ -1,10 +1,10 @@
 import 'server-only'
 import { randomUUID } from 'node:crypto'
-import type { Post, PostInput } from '@/features/posts/model'
-import type { Member } from '@/features/auth/server/session'
+import { postSchema, type Post, type PostInput, type PostAuthor } from '@/domain/posts/model'
+import { getServerConfig } from '@/config/server'
 
 async function requestPosts(path: string, options?: RequestInit): Promise<Response> {
-  const baseUrl = (process.env.JSON_SERVER_URL ?? 'http://127.0.0.1:3001').replace(/\/+$/, '')
+  const baseUrl = getServerConfig().storageUrl
   return fetch(baseUrl + '/posts' + path, { ...options, cache: 'no-store' })
 }
 
@@ -33,7 +33,7 @@ async function requestPost(id: string, options?: RequestInit): Promise<Response 
 export async function listPosts(): Promise<Post[]> {
   const response = await requestPosts('')
   requireSuccess(response)
-  const posts: Post[] = await response.json()
+  const posts = postSchema.array().parse(await response.json())
   return posts.reverse()
 }
 
@@ -54,10 +54,10 @@ export async function listPostPage(query: string, pageParam?: string) {
 
 export async function findPost(id: string): Promise<Post | undefined> {
   const response = await requestPost(id)
-  return response?.json()
+  return response ? postSchema.parse(await response.json()) : undefined
 }
 
-export async function createPost(input: PostInput, author: Member): Promise<Post> {
+export async function createPost(input: PostInput, author: PostAuthor): Promise<Post> {
   const post = {
     id: randomUUID(),
     ...input,
@@ -67,12 +67,12 @@ export async function createPost(input: PostInput, author: Member): Promise<Post
   }
   const response = await requestPosts('', jsonBody('POST', post))
   requireSuccess(response)
-  return response.json()
+  return postSchema.parse(await response.json())
 }
 
 export async function updatePost(id: string, input: PostInput): Promise<Post | undefined> {
   const response = await requestPost(id, jsonBody('PATCH', input))
-  return response?.json()
+  return response ? postSchema.parse(await response.json()) : undefined
 }
 
 export async function removePost(id: string): Promise<boolean> {

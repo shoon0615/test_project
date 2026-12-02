@@ -147,6 +147,11 @@ test('FO 회원가입·지연 로딩 폼·저장 실패 복구·수정·로그�
   await page.getByRole('button', { name: '글쓰기', exact: true }).click()
   const editor = page.getByRole('dialog')
   await expect(editor.getByRole('heading', { name: '글쓰기' })).toBeVisible()
+  await editor.getByRole('button', { name: '저장', exact: true }).click()
+  await expect(editor.getByLabel('제목', { exact: true })).toHaveAttribute('aria-invalid', 'true')
+  const errorId = await editor.getByLabel('제목', { exact: true }).getAttribute('aria-describedby')
+  expect(errorId).toBeTruthy()
+  await expect(editor.locator(`[id="${errorId}"]`)).toContainText('제목을 입력해 주세요')
   await editor.getByLabel('제목', { exact: true }).fill('브라우저 작성 글')
   await editor.getByLabel('본문', { exact: true }).fill('저장 실패에도 유지할 본문')
   await page.route('**/api/posts', (route) =>
@@ -156,8 +161,27 @@ test('FO 회원가입·지연 로딩 폼·저장 실패 복구·수정·로그�
   await expect(editor.getByRole('alert')).toContainText('저장 재시도 안내')
   await expect(editor.getByLabel('본문', { exact: true })).toHaveValue('저장 실패에도 유지할 본문')
   await page.unroute('**/api/posts')
-  await editor.getByRole('button', { name: '저장', exact: true }).click()
+  let submitted = 0
+  let releaseSave: (() => void) | undefined
+  await page.route('**/api/posts', async (route) => {
+    submitted++
+    await new Promise<void>((resolve) => {
+      releaseSave = resolve
+    })
+    await route.continue()
+  })
+  await editor.locator('form').evaluate((form: HTMLFormElement) => {
+    form.requestSubmit()
+    form.requestSubmit()
+  })
+  await expect.poll(() => submitted).toBe(1)
+  await expect(editor.getByRole('button', { name: '저장', exact: true })).toBeDisabled()
+  await page.keyboard.press('Escape')
+  await expect(editor).toBeVisible()
+  releaseSave?.()
   await expect(editor).toHaveCount(0)
+  expect(submitted).toBe(1)
+  await page.unroute('**/api/posts')
   await page.getByRole('link', { name: '브라우저 작성 글', exact: true }).click()
   await expect(page.getByRole('heading', { name: '브라우저 작성 글' })).toBeVisible()
   const detailUrl = page.url()

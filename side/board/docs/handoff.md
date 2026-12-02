@@ -9,6 +9,21 @@
 
 ## 리팩토링 완료와 후속 작업
 
+### 2026-12-02 · 2차 리팩토링
+
+Bulletproof React `9506629e`를 다시 검토해 현재 Next.js 16 구조에 적용했다. 사용자 요청으로 **2차 리팩토링 커밋 범위**로 정리하며 실제 커밋·push 상태는 Git 기록으로 확인한다. [전후 비교와 적용 기준](notes.md#2026-12-02--2차-리팩토링--bulletproof-react-벤치마킹)을 먼저 읽는다.
+
+이번 2차 작업은 bkit 절차를 수행하지 않았다. 이후에는 착수 전에 bkit·Superpowers 절차를 확인하고 공식 문서·사용자 제공 참고 URL을 근거로 사실과 설계 판단·검증 결과를 구분해 기록한다. 사후 기록을 당시 수행한 절차로 표시하지 않는다.
+
+- 공유 업무는 `domain/posts`·`domain/auth`, 화면 조합은 `app/(board)/_components`, 범용 폼·MUI 표는 `common/components`로 구분한다. `features`끼리 직접 참조하지 않는다.
+- 화면/API 주소는 `config/paths.ts`, 비밀 환경은 `config/server.ts`에서 관리한다. API는 작업별 파일과 응답 스키마 검증을 사용한다.
+- 기존 FO 서버 갱신, BO Query·nuqs·Hydration, FO 목록 자동 Suspense, 독립 관리자 인증과 상세 HTTP 404를 유지했다.
+- Webpack 빌드·타입 검사·HTTP 3개·Playwright 13개를 통과했다. `npm run lint`는 Next.js 권장 규칙과 의존 방향·순환 참조·직접 서버 import를 검사한다.
+- 소스·새 테스트·설정의 lint/Prettier, 공백 오류·문서 링크를 확인했다. 실제 개발 서버도 기존 3000/3001 포트·`0.0.0.0` 설정으로 재시작했고 FO 목록 및 BO 로그인·검색·새로고침·로그아웃에서 hydration/MUI 오류가 없었다.
+- 실제 성능 개선 수치를 측정하거나 공통 서버·CDN을 배포한 작업은 아니다. 새 버전 문서는 만들지 않고 README·notes와 이 인수인계에 기록한다.
+
+### 1차 리팩토링 기록
+
 사용량 제한으로 중단했던 구현·검증을 재개해 2026-12-01에 완료했고 사용자 요청에 따라 1차 리팩토링 커밋 범위로 정리했다. [전후 비교 요약](notes.md#2026-12-01--1차-리팩토링-요약), [상세 변경과 선택 근거](notes.md#공급자와-공통-모듈-분리), [현재 구조](../README.md)를 먼저 확인한다. 커밋 해시와 원격 반영 상태는 `git log -1`과 `git status --short --branch`로 확인한다.
 
 - 적용한 작업: `app`·`features/posts`·`features/auth`·`features/admin-posts`·`common` 경계 정리, 보호 라우트 그룹과 공급자 조합, 서버 Hydration·Suspense, nuqs, Query Devtools, 의도 기반 API/경로 prefetch, 로딩·오류·404, 글쓰기 폼 지연 로딩, 서버 전용 모듈 표시.
