@@ -30,6 +30,6 @@ export async function POST(request: Request) {
     return redirectTo(paths.admin.login(true))
   }
   const protocol = request.headers.get('x-forwarded-proto') ?? new URL(request.url).protocol
-  await startAdminSession(protocol === 'https' || protocol === 'https:')
+  await startAdminSession(protocol === 'https' || protocol === 'https:', username)
   return redirectTo(paths.admin.root)
 }

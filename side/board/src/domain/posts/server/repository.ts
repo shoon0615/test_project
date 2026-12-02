@@ -1,6 +1,13 @@
 import 'server-only'
 import { randomUUID } from 'node:crypto'
-import { postSchema, type Post, type PostInput, type PostAuthor } from '@/domain/posts/model'
+import {
+  postSchema,
+  storedPostSchema,
+  type StoredPost,
+  type Post,
+  type PostInput,
+  type PostAuthor
+} from '@/domain/posts/model'
 import { getServerConfig } from '@/config/server'
 
 async function requestPosts(path: string, options?: RequestInit): Promise<Response> {
@@ -8,7 +15,7 @@ async function requestPosts(path: string, options?: RequestInit): Promise<Respon
   return fetch(baseUrl + '/posts' + path, { ...options, cache: 'no-store' })
 }
 
-function jsonBody(method: 'POST' | 'PATCH', body: PostInput): RequestInit {
+function jsonBody(method: 'POST' | 'PATCH', body: unknown): RequestInit {
   return {
     method,
     headers: { 'Content-Type': 'application/json' },
@@ -30,11 +37,18 @@ async function requestPost(id: string, options?: RequestInit): Promise<Response 
   return response
 }
 
-export async function listPosts(): Promise<Post[]> {
+export async function listStoredPosts(): Promise<StoredPost[]> {
   const response = await requestPosts('')
   requireSuccess(response)
-  const posts = postSchema.array().parse(await response.json())
+  const posts = storedPostSchema.array().parse(await response.json())
   return posts.reverse()
+}
+
+/** FO에는 공개 글의 기존 계약만 반환해 운영 정보 유출을 방지합니다. */
+export async function listPosts(): Promise<Post[]> {
+  return (await listStoredPosts())
+    .filter((post) => post.visibility === 'public')
+    .map((post) => postSchema.parse(post))
 }
 
 export async function listPostPage(query: string, pageParam?: string) {
@@ -53,8 +67,40 @@ export async function listPostPage(query: string, pageParam?: string) {
 }
 
 export async function findPost(id: string): Promise<Post | undefined> {
+  const post = await findStoredPost(id)
+  return post?.visibility === 'public' ? postSchema.parse(post) : undefined
+}
+
+export async function findStoredPost(id: string): Promise<StoredPost | undefined> {
   const response = await requestPost(id)
-  return response ? postSchema.parse(await response.json()) : undefined
+  return response ? storedPostSchema.parse(await response.json()) : undefined
+}
+
+export async function patchStoredPost(id: string, patch: Partial<StoredPost>) {
+  const response = await requestPost(id, jsonBody('PATCH', patch))
+  return response ? storedPostSchema.parse(await response.json()) : undefined
+}
+
+const writes = new Map<string, Promise<void>>()
+
+/** 단일 프로세스의 글별 변경을 직렬화합니다. 분산 잠금이나 DB 트랜잭션은 아닙니다. */
+export async function withPostLock<Result>(
+  id: string,
+  operation: () => Promise<Result>
+): Promise<Result> {
+  const previous = writes.get(id) ?? Promise.resolve()
+  let release!: () => void
+  const current = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  writes.set(id, current)
+  await previous
+  try {
+    return await operation()
+  } finally {
+    release()
+    if (writes.get(id) === current) writes.delete(id)
+  }
 }
 
 export async function createPost(input: PostInput, author: PostAuthor): Promise<Post> {
@@ -71,14 +117,20 @@ export async function createPost(input: PostInput, author: PostAuthor): Promise<
 }
 
 export async function updatePost(id: string, input: PostInput): Promise<Post | undefined> {
-  const response = await requestPost(id, jsonBody('PATCH', input))
-  return response ? postSchema.parse(await response.json()) : undefined
+  return withPostLock(id, async () => {
+    if (!(await findPost(id))) return undefined
+    const response = await requestPost(id, jsonBody('PATCH', input))
+    return response ? postSchema.parse(await response.json()) : undefined
+  })
 }
 
 export async function removePost(id: string): Promise<boolean> {
-  const response = await requestPost(id, { method: 'DELETE' })
-  if (!response) return false
-  // json-server는 삭제 결과를 본문으로 보내므로 연결을 재사용할 수 있게 읽는다.
-  await response.text()
-  return true
+  return withPostLock(id, async () => {
+    if (!(await findPost(id))) return false
+    const response = await requestPost(id, { method: 'DELETE' })
+    if (!response) return false
+    // json-server는 삭제 결과를 본문으로 보내므로 연결을 재사용할 수 있게 읽는다.
+    await response.text()
+    return true
+  })
 }

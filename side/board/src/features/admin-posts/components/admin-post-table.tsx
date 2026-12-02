@@ -9,6 +9,7 @@ export function AdminPostTable({ rows, conditions }: { rows: Row[]; conditions: 
       columns={adminPostColumns(conditions)}
       rowKey={(row) => row.id}
       label="게시글 목록"
+      minWidth={760}
     />
   )
 }

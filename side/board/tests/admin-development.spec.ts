@@ -28,9 +28,17 @@ test('개발 모드에서 관리자 hydration과 링크 탐색이 오류 없이 
     await expect(page.getByRole('heading', { name: '관리자 게시글 목록' })).toBeVisible()
     const nextPage = page.getByRole('link', { name: '다음 페이지', exact: true })
     await expect(nextPage).not.toHaveAttribute('type', 'button')
+    const nextResult = page.waitForResponse(
+      (response) => {
+        const url = new URL(response.url())
+        return url.pathname === '/api/admin/posts' && url.searchParams.get('page') === '2'
+      },
+      { timeout: 60_000 }
+    )
     await nextPage.focus()
     await page.keyboard.press('Enter')
     await expect(page).toHaveURL(/page=2/)
+    expect((await nextResult).status()).toBe(200)
     await expect(page.getByRole('link', { name: '검증 게시글 07', exact: true })).toBeVisible()
     await page.getByLabel('제목 검색').fill('게시글')
     await page.getByRole('button', { name: '검색', exact: true }).click()

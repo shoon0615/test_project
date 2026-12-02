@@ -2,7 +2,8 @@ import { z } from 'zod'
 
 export const filterSchema = z.object({
   q: z.string().trim().max(200, '검색어는 200자까지 입력할 수 있습니다.'),
-  author: z.enum(['all', 'assigned', 'unassigned'])
+  author: z.enum(['all', 'assigned', 'unassigned']),
+  visibility: z.enum(['all', 'public', 'hidden'])
 })
 export type Filters = z.infer<typeof filterSchema>
 export type Conditions = Filters & {
@@ -15,7 +16,8 @@ export const rowSchema = z.object({
   title: z.string(),
   author: z.string(),
   createdAt: z.iso.datetime(),
-  dateLabel: z.string()
+  dateLabel: z.string(),
+  visibility: z.enum(['public', 'hidden'])
 })
 export const resultSchema = z.object({
   rows: rowSchema.array(),

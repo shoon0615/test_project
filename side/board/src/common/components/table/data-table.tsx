@@ -20,12 +20,14 @@ export function DataTable<Row>({
   rows,
   columns,
   rowKey,
-  label
+  label,
+  minWidth = 420
 }: {
   rows: Row[]
   columns: TableColumn<Row>[]
   rowKey: (row: Row) => string
   label: string
+  minWidth?: number
 }) {
   return (
     <TableContainer
@@ -35,11 +37,16 @@ export function DataTable<Row>({
       aria-label={label}
       tabIndex={0}
     >
-      <Table size="small" sx={{ minWidth: 420, '& td, & th': { py: 1.25 } }}>
+      <Table size="small" sx={{ minWidth, '& td, & th': { py: 1.25 } }}>
         <TableHead sx={{ bgcolor: 'action.hover' }}>
           <TableRow>
             {columns.map((column) => (
-              <TableCell key={column.id} scope="col" sortDirection={column.sortDirection}>
+              <TableCell
+                key={column.id}
+                scope="col"
+                sortDirection={column.sortDirection}
+                sx={column.sx}
+              >
                 {column.header}
               </TableCell>
             ))}

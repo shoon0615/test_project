@@ -9,6 +9,7 @@ export const adminSearchParams = {
     serialize: (value) => value
   }).withDefault(''),
   author: parseAsStringLiteral(['all', 'assigned', 'unassigned'] as const).withDefault('all'),
+  visibility: parseAsStringLiteral(['all', 'public', 'hidden'] as const).withDefault('all'),
   sort: parseAsStringLiteral(['title', 'author', 'createdAt'] as const).withDefault('createdAt'),
   order: parseAsStringLiteral(['asc', 'desc'] as const).withDefault('desc'),
   page: createParser({

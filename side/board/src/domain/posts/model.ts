@@ -25,3 +25,35 @@ export const postSchema = z.object({
 })
 export type Post = z.infer<typeof postSchema>
 export type PostAuthor = { id: string; displayName: string }
+
+export const visibilitySchema = z.enum(['public', 'hidden'])
+export const moderationInputSchema = z.strictObject({
+  visibility: visibilitySchema,
+  reason: z
+    .string()
+    .trim()
+    .min(1, '사유를 입력해 주세요.')
+    .max(500, '사유는 500자 이내로 입력해 주세요.'),
+  revision: z
+    .number()
+    .int()
+    .nonnegative()
+    .max(Number.MAX_SAFE_INTEGER - 1)
+})
+export type ModerationInput = z.infer<typeof moderationInputSchema>
+
+export const moderationEventSchema = z.object({
+  id: z.string(),
+  visibility: visibilitySchema,
+  actor: z.string().min(1),
+  reason: z.string(),
+  createdAt: z.iso.datetime()
+})
+
+/** 운영 정보는 저장소·BO에서만 사용하며 공개 응답에는 포함하지 않습니다. */
+export const storedPostSchema = postSchema.extend({
+  visibility: visibilitySchema.default('public'),
+  revision: z.number().int().nonnegative().default(0),
+  moderationHistory: moderationEventSchema.array().default([])
+})
+export type StoredPost = z.infer<typeof storedPostSchema>

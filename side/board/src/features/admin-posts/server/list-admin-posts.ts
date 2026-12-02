@@ -1,10 +1,10 @@
 import 'server-only'
 import type { Conditions, Result } from '../model'
 import { formatPostDate } from '@/domain/posts/format-date'
-import { listPosts } from '@/domain/posts/server/repository'
+import { listStoredPosts } from '@/domain/posts/server/repository'
 
 export async function listAdminPosts(conditions: Conditions): Promise<Result> {
-  const posts = (await listPosts())
+  const posts = (await listStoredPosts())
     .map((post) => {
       const author =
         'authorName' in post && typeof post.authorName === 'string' ? post.authorName.trim() : ''
@@ -13,6 +13,7 @@ export async function listAdminPosts(conditions: Conditions): Promise<Result> {
     .filter(
       (post) =>
         post.title.toLowerCase().includes(conditions.q.toLowerCase()) &&
+        (conditions.visibility === 'all' || post.visibility === conditions.visibility) &&
         (conditions.author === 'all' ||
           (conditions.author === 'assigned' ? !!post.author : !post.author))
     )
@@ -30,7 +31,8 @@ export async function listAdminPosts(conditions: Conditions): Promise<Result> {
     title: post.title,
     author: post.author || '작성자 미지정',
     createdAt: post.createdAt,
-    dateLabel: formatPostDate(post.createdAt)
+    dateLabel: formatPostDate(post.createdAt),
+    visibility: post.visibility
   }))
   return { rows, total: posts.length, page, totalPages }
 }

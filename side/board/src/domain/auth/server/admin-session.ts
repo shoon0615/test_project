@@ -16,21 +16,33 @@ function sessionPath(token: string | undefined) {
 }
 
 /** FO 회원과 무관한 관리자 세션을 확인합니다. */
-async function readAdminAccess(): Promise<'anonymous' | 'allowed'> {
+async function readAdminSession(): Promise<{ username?: string } | null> {
   const path = sessionPath((await cookies()).get(cookieName)?.value)
-  if (!path) return 'anonymous'
+  if (!path) return null
   try {
-    const session = JSON.parse(await readFile(path, 'utf8')) as { expiresAt: number }
-    if (session.expiresAt > Date.now()) return 'allowed'
+    const session = JSON.parse(await readFile(path, 'utf8')) as {
+      expiresAt: number
+      username?: string
+    }
+    if (session.expiresAt > Date.now()) return session
     await rm(path, { force: true })
-    return 'anonymous'
+    return null
   } catch (error) {
-    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return 'anonymous'
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return null
     throw error
   }
 }
 
-export const getAdminAccess = cache(readAdminAccess)
+const currentAdminSession = cache(readAdminSession)
+export const getAdminAccess = cache(async () =>
+  (await currentAdminSession()) ? ('allowed' as const) : ('anonymous' as const)
+)
+
+/** 이름 없는 구버전 세션은 운영 변경 전에 재로그인을 요구합니다. */
+export async function getAdminIdentity() {
+  const session = await currentAdminSession()
+  return typeof session?.username === 'string' && session.username ? session.username : null
+}
 
 /** 개발 환경에서는 별도 설정 없이 테스트 계정을 사용합니다. */
 export function verifyAdminCredentials(username: string, password: string) {
@@ -44,15 +56,19 @@ export function verifyAdminCredentials(username: string, password: string) {
   )
 }
 
-export async function startAdminSession(secure: boolean) {
+export async function startAdminSession(secure: boolean, username: string) {
   const token = randomBytes(32).toString('hex')
   const path = sessionPath(token)
   if (!path) throw new Error('관리자 세션을 생성하지 못했습니다.')
   await mkdir(sessionDir(), { recursive: true, mode: 0o700 })
-  await writeFile(path, JSON.stringify({ expiresAt: Date.now() + sessionSeconds * 1000 }), {
-    flag: 'wx',
-    mode: 0o600
-  })
+  await writeFile(
+    path,
+    JSON.stringify({ expiresAt: Date.now() + sessionSeconds * 1000, username }),
+    {
+      flag: 'wx',
+      mode: 0o600
+    }
+  )
   const store = await cookies()
   const previous = sessionPath(store.get(cookieName)?.value)
   if (previous) await rm(previous, { force: true })

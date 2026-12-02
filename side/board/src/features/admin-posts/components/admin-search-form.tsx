@@ -10,6 +10,7 @@ import { filterSchema, type Filters } from '../model'
 import { useAdminConditions } from '../hooks/use-admin-conditions'
 import { AdminConditionLink } from './admin-condition-link'
 import { loadConditions } from '../search-params'
+import { visibilityOptions } from '../visibility'
 
 const authorOptions = [
   { value: 'all', label: '전체' },
@@ -21,7 +22,7 @@ const authorOptions = [
 export function AdminSearchForm() {
   const { conditions, setConditions } = useAdminConditions()
   const form = useSchemaForm<Filters>(filterSchema, {
-    values: { q: conditions.q, author: conditions.author }
+    values: { q: conditions.q, author: conditions.author, visibility: conditions.visibility }
   })
 
   return (
@@ -40,10 +41,16 @@ export function AdminSearchForm() {
         sx={{ flex: '1 1 12rem', minWidth: 0 }}
       />
       <FormSelectField<Filters> name="author" label="작성자" size="small" options={authorOptions} />
+      <FormSelectField<Filters>
+        name="visibility"
+        label="공개 상태"
+        size="small"
+        options={visibilityOptions}
+      />
       <Button type="submit" variant="contained">
         검색
       </Button>
-      {(conditions.q || conditions.author !== 'all') && (
+      {(conditions.q || conditions.author !== 'all' || conditions.visibility !== 'all') && (
         <Button
           component={AdminConditionLink}
           nativeButton={false}

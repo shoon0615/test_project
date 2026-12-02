@@ -23,6 +23,7 @@ export const paths = {
     post: (id: string) => `/api/posts/${encodedId(id)}`,
     auth: (action: 'login' | 'signup' | 'logout') => `/api/auth/${action}`,
     adminPosts: '/api/admin/posts',
+    adminModeration: (id: string) => `/api/admin/posts/${encodedId(id)}/moderation`,
     adminSession: '/api/admin/session'
   }
 } as const

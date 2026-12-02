@@ -27,7 +27,7 @@ export function PostForm({ post, onSave }: PostFormProps) {
 
   return (
     <DialogContent
-      className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl"
+      className="max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl p-6 sm:max-w-xl sm:p-8"
       aria-describedby={undefined}
       showCloseButton={false}
       onEscapeKeyDown={(event) => {

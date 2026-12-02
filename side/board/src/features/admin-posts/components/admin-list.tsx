@@ -8,6 +8,7 @@ import Typography from '@mui/material/Typography'
 import Button from '@mui/material/Button'
 import { HttpError } from '@/common/lib/http-client'
 import { LoadingState } from '@/common/components/feedback/loading-state'
+import { FileText } from 'lucide-react'
 import { AdminSearchForm } from './admin-search-form'
 import { AdminPostTable } from './admin-post-table'
 import { AdminPagination } from './admin-pagination'
@@ -31,11 +32,9 @@ export function AdminList() {
       component="main"
       variant="outlined"
       sx={{
-        width: 'min(100% - 2rem, 64rem)',
-        mx: 'auto',
-        my: { xs: 2, sm: 5 },
+        width: '100%',
         p: { xs: 2, sm: 4 },
-        borderRadius: 3
+        borderRadius: '16px'
       }}
     >
       <Stack
@@ -47,17 +46,14 @@ export function AdminList() {
             관리자 게시글 목록
           </Typography>
           <Typography color="text.secondary" variant="body2">
-            관리자 전용 · 읽기 전용
+            게시글을 검색하고 공개 상태와 처리 이력을 관리하세요.
           </Typography>
         </Box>
-        <Box component="form" action={paths.api.adminSession} method="post">
-          <input type="hidden" name="action" value="logout" />
-          <Button type="submit">로그아웃</Button>
-        </Box>
+        <FileText aria-hidden="true" className="hidden size-8 text-emerald-700 sm:block" />
       </Stack>
       <AdminSearchForm />
       {query.isError && (
-        <Box role="alert">
+        <Box role="alert" sx={{ p: 2, mb: 2, bgcolor: '#fff4f3', borderRadius: 2 }}>
           <Typography color="error">
             목록을 갱신하지 못했습니다. 잠시 후 다시 시도해 주세요.
           </Typography>
@@ -78,7 +74,30 @@ export function AdminList() {
                   : '게시글이 없습니다.'}
               {query.isFetching && ' 갱신 중입니다.'}
             </Typography>
-            {data.rows.length > 0 && <AdminPostTable rows={data.rows} conditions={conditions} />}
+            {data.rows.length > 0 && (
+              <>
+                <p className="mb-3 text-xs text-slate-400 sm:hidden">
+                  표를 좌우로 스크롤해 작성자·작성일·공개 상태를 확인하세요.
+                </p>
+                <AdminPostTable rows={data.rows} conditions={conditions} />
+              </>
+            )}
+            {data.rows.length === 0 && (
+              <Box
+                sx={{
+                  py: 6,
+                  textAlign: 'center',
+                  bgcolor: '#f8fafb',
+                  border: '1px dashed #dce3e8',
+                  borderRadius: 2
+                }}
+              >
+                <FileText aria-hidden="true" className="mx-auto mb-3 size-9 text-slate-300" />
+                <Typography variant="body2" color="text.secondary">
+                  검색어 또는 필터를 변경해 다시 확인해 주세요.
+                </Typography>
+              </Box>
+            )}
             <AdminPagination
               conditions={conditions}
               page={data.page}
