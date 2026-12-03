@@ -7,6 +7,33 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import jsonServer from 'json-server'
+import { startTestServer } from './tests/test-server.mjs'
+
+test('상태 API와 회원·관리자 인증 제한이 실제 HTTP 응답으로 적용된다', { timeout: 30000 }, async () => {
+  const server = await startTestServer()
+  try {
+    const health = await fetch(server.address + '/api/health')
+    assert.equal(health.status, 200)
+    assert.equal(health.headers.get('cache-control'), 'no-store')
+    assert.deepEqual(await health.json(), { status: 'ok' })
+    for (let i = 0; i < 11; i++) {
+      const response = await fetch(server.address + '/api/auth/login', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: 'rate-member', password: 'invalid-test-password' })
+      })
+      assert.equal(response.status, i < 10 ? 401 : 429)
+      if (i === 10) assert.ok(Number(response.headers.get('retry-after')) > 0)
+    }
+    for (let i = 0; i < 11; i++) {
+      const response = await fetch(server.address + '/api/admin/session', {
+        method: 'POST', redirect: 'manual',
+        body: new URLSearchParams({ username: 'rate-admin', password: 'invalid-test-password' })
+      })
+      assert.equal(response.status, i < 10 ? 303 : 429)
+      if (i === 10) assert.equal(response.headers.get('cache-control'), 'no-store')
+    }
+  } finally { await server.close() }
+})
 
 test('Next.js 게시판 화면과 게시글 CRUD', { timeout: 20_000 }, async (t) => {
   const tempDir = await mkdtemp(join(tmpdir(), 'board-json-server-'))

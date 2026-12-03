@@ -44,6 +44,8 @@
 
 ### v10.4 · 운영
 
+[운영·복구 안내](operations-guide.md). `feature/side-release-v10`에서 인증 제한·health·만료 정리·격리 복원 검사를 준비 중입니다. 아직 운영에 배포하지 않았습니다.
+
 - [ ] 반복 로그인 요청 제한과 429 응답 검증
 - [ ] 비밀을 제외한 오류 로그·상태 확인과 운영 확인 절차
 - [ ] DB 정기 백업·격리 복원 확인·만료 세션 정리 절차
@@ -66,6 +68,6 @@
 
 ## Git 작업 흐름
 
-Issue → 버전 브랜치 → 구현·검증 → 커밋 → `feature/side-fo-ui`에 no-ff 병합 → push → 병합 브랜치 정리 순서입니다. PR을 사용할 때는 저장소의 `board.md` 템플릿을 선택합니다. GitHub의 Issue 자동 종료는 기본 브랜치 병합 조건에 영향을 받으므로 현재 통합 브랜치의 완료 상태를 직접 확인합니다.
+Issue → `feature/side-release-v10` 하나에서 세부 버전별 구현·검증·커밋·push → v10 전체 완료 후 `feature/side-fo-ui`에 한 번만 no-ff 병합 → push → 브랜치 정리 순서입니다. 기존 v10.1~v10.3 병합 이력은 유지합니다. PR을 사용할 때는 저장소의 `board.md` 템플릿을 선택합니다. GitHub의 Issue 자동 종료는 기본 브랜치 병합 조건에 영향을 받으므로 현재 통합 브랜치의 완료 상태를 직접 확인합니다.
 
 Spring Boot + PostgreSQL, 이어서 Docker PostgreSQL + NestJS는 첫 배포 이후의 후속 학습으로 유지합니다. 이번 Docker DB 테스트가 이 후속 단계를 완료한 뜻은 아닙니다.

@@ -7,7 +7,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import jsonServer from 'json-server'
 
-/** 실제 로컬 db.json과 세션을 건드리지 않는 임시 테스트 서버입니다. */
+/** 실제 로컬 db.json과 세션을 건드리지 않는 임시 테스트 서버입니다.
+ * @param {{ development?: boolean, bundler?: string, databaseUrl?: string }} options
+ */
 export async function startTestServer({
   development = false,
   bundler = 'turbopack',

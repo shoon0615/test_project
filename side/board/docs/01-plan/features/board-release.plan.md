@@ -19,3 +19,7 @@
 5. 외부 핵심 흐름과 백업/롤백 확인 뒤 첫 Release를 작성합니다. 확인하지 못한 단계는 완료로 표시하지 않습니다.
 
 버전별 브랜치 → 커밋 → `feature/side-fo-ui`에 no-ff 병합 → push → 병합된 브랜치 정리 순서를 따릅니다. 사용자 `db.json`·외부 bkit 사본·로컬 비밀은 제외합니다. Spring Boot/PostgreSQL → Docker PostgreSQL/NestJS 후속 요구는 유지합니다.
+
+## 남은 v10 작업의 확정 흐름
+
+사용자 수정 지시: v10.1~v10.3의 기존 병합 이력은 보존하되, 남은 변경은 `feature/side-release-v10` 하나에서 세부 버전별로 커밋·push합니다. v10 전체 완료 전 통합 브랜치에 중간 병합하지 않습니다. 검증 → 운영 준비 → 문서/Release 준비 → 최종 no-ff 병합 순서입니다.

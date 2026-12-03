@@ -15,7 +15,7 @@ REVOKE ALL ON SCHEMA board FROM PUBLIC;
 DO $$
 DECLARE table_name text;
 BEGIN
-  FOREACH table_name IN ARRAY ARRAY['Member', 'MemberSession', 'AdminIdentity', 'AdminSession', 'Post', 'ModerationEvent', 'ImportBatch']
+  FOREACH table_name IN ARRAY ARRAY['Member', 'MemberSession', 'AdminIdentity', 'AdminSession', 'Post', 'ModerationEvent', 'ImportBatch', 'RequestLimit']
   LOOP
     EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON board.%I TO board_runtime', table_name);
     EXECUTE format('ALTER TABLE board.%I ENABLE ROW LEVEL SECURITY', table_name);
