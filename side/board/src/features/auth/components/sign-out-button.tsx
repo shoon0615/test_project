@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { errorMessage } from '@/common/lib/http-client'
-import { signOut } from '../api/sign-out'
+import { signOut } from '../api/auth'
 import { Button } from '@/common/components/ui/button'
 
 export function SignOutButton() {

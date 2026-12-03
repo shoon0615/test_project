@@ -14,33 +14,33 @@
 
 1차 커밋 `f714267c` 위에 Bulletproof React 벤치마킹 2차 리팩토링을 적용하고 사용자 요청으로 커밋 범위를 정리했습니다. 실제 로컬·원격 상태는 `git status --short --branch`로 확인합니다. 이번 단계에서는 bkit 절차가 누락되었으며, 다음 작업부터 착수 시 bkit·Superpowers 적용과 공식 문서·사용자 참고 URL의 근거를 확인합니다. [2차 전후 비교](../notes.md#2026-12-02--2차-리팩토링--bulletproof-react-벤치마킹), [인수인계](../handoff.md#리팩토링-완료와-후속-작업)와 [1차 작업 기록](../notes.md#공급자와-공통-모듈-분리)을 함께 확인합니다.
 
-| 파일 | 역할 |
-| --- | --- |
-| `src/app/admin/(protected)/layout.tsx`, `src/app/admin/provider.tsx` | 서버 인증 후 관리자 범위의 MUI·nuqs·Query 공급자 조합 |
-| `src/common/lib/query-client.ts`, `src/common/components/providers/query-provider.tsx` | QueryClient 생성·재시도 정책·브라우저 인스턴스 유지·개발용 Devtools |
-| `src/features/admin-posts/components/admin-list.tsx` | 검색·표·페이지 조합, 조회 상태와 인증 오류 처리 |
-| `src/features/admin-posts/components/admin-post-columns.tsx`, `admin-post-table.tsx`, `admin-pagination.tsx` | 업무 열·정렬·상세 링크와 공통 표/페이징 조합 |
-| `src/features/admin-posts/components/admin-condition-link.tsx` | 조건별 API prefetch와 nuqs 탐색 |
-| `src/features/admin-posts/components/admin-search-form.tsx` | 공통 Form·MUI 필드, 조건 제출, 작성자 선택지 |
-| `src/common/components/form/form.tsx`, `form-field.tsx`, `use-schema-form.ts` | 공통 제출 잠금·서버 오류·RHF/Zod·HTML 필드 접근성 |
-| `src/common/components/table/data-table.tsx` | 업무에 독립적인 MUI 행·열·셀 표시 |
-| `src/common/components/form/form-text-field.tsx` | `useController`와 MUI를 연결한 재사용 텍스트 필드 |
-| `src/common/components/form/form-select-field.tsx` | `useController`, 선택지, MUI를 연결한 재사용 선택 필드 |
-| `src/features/admin-posts/model.ts` | 조건·결과 타입과 Zod 폼 검증 규칙 |
-| `src/features/admin-posts/search-params.ts` | nuqs parser·loader·serializer로 URL 조건 파싱과 주소 생성 |
-| `src/features/admin-posts/queries.ts`, `api/get-posts.ts` | 조회 키·query options와 응답 검증·취소 가능한 HTTP 요청 |
-| `src/features/admin-posts/hooks/use-admin-conditions.ts` | nuqs로 URL 조건 변경과 이력 복원 |
-| `src/features/admin-posts/hooks/use-admin-posts.ts` | 조건별 브라우저 조회와 TanStack Query 캐시 |
-| `src/features/admin-posts/server/admin-posts-results.tsx` | 요청별 서버 fetchQuery·dehydrate·HydrationBoundary |
-| `src/features/admin-posts/server/list-admin-posts.ts` | 필터 → 정렬 → 페이지 분리 순서의 서버 조회 |
-| `src/domain/auth/server/admin-session.ts` | FO와 독립된 관리자 세션으로 화면·API 접근 검사 |
-| `src/domain/` | FO/BO 공유 업무 모델·정책·저장소·세션 |
-| `src/config/` | 경로 계약·서버 환경 검증과 비밀 설정 경계 |
-| `src/app/(board)/_components/post-board.tsx` | 게시글·회원 기능의 서버 화면 조합 |
-| `src/features/posts/`, `src/features/auth/` | FO 게시글·회원의 작업별 API·폼·화면 부품 |
-| `src/common/` | 업무에 독립적인 UI·폼·상태 표시·IntentLink·HTTP·서버 요청 유틸리티 |
-| `.prettierrc.json`, `.prettierignore` | 프로젝트 형식 규칙과 제외 대상 |
-| `eslint.config.mjs` | Next.js·TypeScript·레이어 의존·내부 순환·클라이언트 서버 import 검사 |
+| 파일                                                                                                   | 역할                                                                 |
+| ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
+| `src/app/admin/(protected)/layout.tsx`, `src/app/admin/provider.tsx`                                   | 서버 인증 후 관리자 범위의 MUI·nuqs·Query 공급자 조합                |
+| `src/common/lib/query-client.ts`, `src/common/components/providers/query-provider.tsx`                 | QueryClient 생성·재시도 정책·브라우저 인스턴스 유지·개발용 Devtools  |
+| `src/features/admin-posts/components/admin-list.tsx`                                                   | 검색·표·페이지 조합, 조회 상태와 인증 오류 처리                      |
+| `src/features/admin-posts/components/admin-post-columns.tsx`, `admin-list.tsx`, `admin-pagination.tsx` | 업무 열·정렬·상세 링크와 공통 표/페이징 조합                         |
+| `src/features/admin-posts/components/admin-condition-link.tsx`                                         | 조건별 API prefetch와 nuqs 탐색                                      |
+| `src/features/admin-posts/components/admin-search-form.tsx`                                            | 공통 Form·MUI 필드, 조건 제출, 작성자 선택지                         |
+| `src/common/components/form/form.tsx`, `form-field.tsx`, `use-schema-form.ts`                          | 공통 제출 잠금·서버 오류·RHF/Zod·HTML 필드 접근성                    |
+| `src/common/components/table/data-table.tsx`                                                           | 업무에 독립적인 MUI 행·열·셀 표시                                    |
+| `src/common/components/form/form-text-field.tsx`                                                       | `useController`와 MUI를 연결한 재사용 텍스트 필드                    |
+| `src/common/components/form/form-text-field.tsx`                                                       | `useController`, MUI 텍스트·선택 필드와 검증 오류 연결               |
+| `src/features/admin-posts/model.ts`                                                                    | 조건·결과 타입과 Zod 폼 검증 규칙                                    |
+| `src/features/admin-posts/search-params.ts`                                                            | nuqs parser·loader·serializer로 URL 조건 파싱과 주소 생성            |
+| `src/features/admin-posts/queries.ts`, `api/posts.ts`                                                  | 조회 키·query options와 응답 검증·HTTP 요청                          |
+| `src/features/admin-posts/hooks/use-admin-conditions.ts`                                               | nuqs로 URL 조건 변경과 이력 복원                                     |
+| `src/features/admin-posts/components/admin-list.tsx`                                                   | useSuspenseQuery·로딩·오류·인증 경계와 조건별 캐시                   |
+| `src/features/admin-posts/server/admin-posts-results.tsx`                                              | 요청별 서버 fetchQuery·dehydrate·HydrationBoundary                   |
+| `src/features/admin-posts/server/list-admin-posts.ts`                                                  | 필터 → 정렬 → 페이지 분리 순서의 서버 조회                           |
+| `src/domain/auth/server/admin-session.ts`                                                              | FO와 독립된 관리자 세션으로 화면·API 접근 검사                       |
+| `src/domain/`                                                                                          | FO/BO 공유 업무 모델·정책·저장소·세션                                |
+| `src/config/`                                                                                          | 경로 계약·서버 환경 검증과 비밀 설정 경계                            |
+| `src/app/(board)/_components/post-board.tsx`                                                           | 게시글·회원 기능의 서버 화면 조합                                    |
+| `src/features/posts/`, `src/features/auth/`                                                            | FO 게시글·회원의 작업별 API·폼·화면 부품                             |
+| `src/common/`                                                                                          | 업무에 독립적인 UI·폼·상태 표시·IntentLink·HTTP·서버 요청 유틸리티   |
+| `.prettierrc.json`, `.prettierignore`                                                                  | 프로젝트 형식 규칙과 제외 대상                                       |
+| `eslint.config.mjs`                                                                                    | Next.js·TypeScript·레이어 의존·내부 순환·클라이언트 서버 import 검사 |
 
 검색 폼은 URL 조건을 초기값으로 사용하고, 제출 시 검색 조건을 주소에 반영하며 1페이지로 이동합니다. 공통 필드는 `FormProvider` 안에서 사용하며 React Hook Form의 필드 값과 오류를 MUI에 연결합니다. 새로운 필드가 필요할 때는 이 패턴을 참고하되 실제 요구를 먼저 확인합니다. 서버에서 조회한 데이터는 TanStack Query, 공유 가능한 검색 조건은 URL이 담당합니다.
 

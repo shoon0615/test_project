@@ -2,7 +2,7 @@ import { getAdminAccess, getAdminIdentity } from '@/domain/auth/server/admin-ses
 import { moderationInputSchema } from '@/domain/posts/model'
 import { moderatePost, ModerationConflict } from '@/domain/posts/server/moderation'
 import { noStoreJson } from '@/common/server/json-response'
-import { readJsonInput } from '@/common/server/read-json-input'
+import { readValidatedJson } from '@/common/server/read-json-input'
 import { acceptsWriteOrigin } from '@/common/server/request-origin'
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -12,14 +12,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const actor = await getAdminIdentity()
   if (!actor)
     return noStoreJson({ error: '처리자 확인을 위해 관리자 계정으로 다시 로그인해 주세요.' }, 401)
-  const body = await readJsonInput(request, 8 * 1024)
+  const body = await readValidatedJson(request, moderationInputSchema, {
+    limit: 8 * 1024,
+    message: '공개 상태·사유(1~500자)·revision을 확인해 주세요.'
+  })
   if (!body.ok) return noStoreJson({ error: body.error }, body.status)
-  const parsed = moderationInputSchema.safeParse(body.data)
-  if (!parsed.success)
-    return noStoreJson({ error: '공개 상태·사유(1~500자)·revision을 확인해 주세요.' }, 400)
   const { id } = await params
   try {
-    const post = await moderatePost(id, parsed.data, actor)
+    const post = await moderatePost(id, body.data, actor)
     return post ? noStoreJson(post) : noStoreJson({ error: '게시글을 찾을 수 없습니다.' }, 404)
   } catch (error) {
     if (error instanceof ModerationConflict) return noStoreJson({ error: error.message }, 409)

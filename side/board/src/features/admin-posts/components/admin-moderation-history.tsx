@@ -1,5 +1,5 @@
 import type { StoredPost } from '@/domain/posts/model'
-import { formatPostTimestamp } from '@/domain/posts/format-date'
+import { formatPostDate } from '@/domain/posts/format-date'
 import { visibilityLabels } from '../visibility'
 import { History, ClipboardList } from 'lucide-react'
 
@@ -22,7 +22,7 @@ export function AdminModerationHistory({ history }: { history: StoredPost['moder
                 <span>{event.actor}</span>
                 <time dateTime={event.createdAt} title={event.createdAt}>
                   <span className="text-xs font-normal text-slate-400">
-                    {formatPostTimestamp(event.createdAt)} · KST
+                    {formatPostDate(event.createdAt)} · KST
                   </span>
                 </time>
               </p>

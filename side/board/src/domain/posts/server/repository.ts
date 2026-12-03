@@ -1,6 +1,8 @@
 import 'server-only'
 import { randomUUID } from 'node:crypto'
+import { jsonBody } from '@/common/lib/http-client'
 import {
+  postPageSize,
   postSchema,
   storedPostSchema,
   type StoredPost,
@@ -15,14 +17,6 @@ import { createPostRepository } from './postgres-repository'
 async function requestPosts(path: string, options?: RequestInit): Promise<Response> {
   const baseUrl = getServerConfig().storageUrl
   return fetch(baseUrl + '/posts' + path, { ...options, cache: 'no-store' })
-}
-
-function jsonBody(method: 'POST' | 'PATCH', body: unknown): RequestInit {
-  return {
-    method,
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body)
-  }
 }
 
 function requireSuccess(response: Response): void {
@@ -66,13 +60,13 @@ export async function listPostPage(query: string, pageParam?: string) {
     return {
       posts: result.posts,
       page: result.page,
-      pageSize: 5,
+      pageSize: postPageSize,
       totalPosts: result.total,
       totalPages: result.totalPages
     }
   }
   const search = query.trim().toLowerCase()
-  const pageSize = 5
+  const pageSize = postPageSize
   const matches = (await listPosts())
     .filter((post) => post.title.toLowerCase().includes(search))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))

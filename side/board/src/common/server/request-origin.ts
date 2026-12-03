@@ -12,3 +12,9 @@ export function acceptsWriteOrigin(request: Request) {
     return false
   }
 }
+
+/** 배포 프록시가 전달한 프로토콜을 우선하는 기존 쿠키 정책을 함께 사용합니다. */
+export function isSecureRequest(request: Request) {
+  const protocol = request.headers.get('x-forwarded-proto') ?? new URL(request.url).protocol
+  return protocol === 'https' || protocol === 'https:'
+}

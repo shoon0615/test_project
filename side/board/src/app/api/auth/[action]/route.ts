@@ -7,7 +7,7 @@ import {
 } from '@/domain/auth/server/member-session'
 import { noStoreJson as postJson } from '@/common/server/json-response'
 import { readJsonInput } from '@/common/server/read-json-input'
-import { acceptsWriteOrigin } from '@/common/server/request-origin'
+import { acceptsWriteOrigin, isSecureRequest } from '@/common/server/request-origin'
 
 export async function POST(request: Request, { params }: { params: Promise<{ action: string }> }) {
   if (!acceptsWriteOrigin(request)) return postJson({ error: '요청 출처를 확인해 주세요.' }, 403)
@@ -42,7 +42,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
       : postJson({ error: '아이디 또는 비밀번호가 올바르지 않습니다.' }, 401)
   }
 
-  const protocol = request.headers.get('x-forwarded-proto') ?? new URL(request.url).protocol
-  await startSession(member, protocol === 'https' || protocol === 'https:')
+  await startSession(member, isSecureRequest(request))
   return postJson(member, isSignup ? 201 : 200)
 }

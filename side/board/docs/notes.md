@@ -23,6 +23,54 @@
 
 ## 버전별 작업 기록
 
+### v9.9 · 여러 메뉴를 위한 모듈화와 재사용
+
+**검토 범위** · 사용자는 경계뿐 아니라 구조·기능 전체의 재사용성을 요청했습니다. side/board의 화면·폼·표·메뉴·클라이언트 API·서버 입력·인증 구성을 대조했습니다. 파일 수의 감소보다 공통 책임과 업무 책임을 나누는 것을 우선했습니다. [설계](02-design/features/board-reuse.design.md) · [실행 계획](01-plan/features/board-reuse.plan.md).
+
+**변경** · QueryBoundary가 Suspense·React ErrorBoundary·QueryErrorResetBoundary와 기본 오류/로딩 UI를 조합합니다. 입력은 children·resetKeys·문구/로딩·상위로 보낼 오류 판정이며, 외부에는 필요할 때 호출하는 reset()만 공개합니다. 기본 HTTP 접근 오류는 상위 경계로 보냅니다. 관리자 인증 오류는 auth 기능의 AdminAccessBoundary를 보호 레이아웃에 한 번 배치해 여러 메뉴가 공유합니다. adminQueryDefaults를 보호 Provider에 주입해 일반 조회·저장의 401/403도 같은 경계로 전달하고 409/503은 폼에서 처리합니다. 게시판은 조회 UI·검색 조건·열만 담당합니다.
+
+**다른 구조·기능** · config/navigation의 실제 메뉴 목록으로 사이드바와 제목을 만들고 activeNavigation으로 가장 구체적인 경로를 판정합니다. 공통 서버 readValidatedJson은 크기/문법/schema 검사를 묶고 게시글·운영 API가 함께 사용합니다. isSecureRequest는 일반/관리자 세션의 기존 forwarded proto 판단을 공유합니다. 공통 코드에는 게시글 schema·관리자 경로를 넣지 않았습니다.
+
+**유지 판단** · 기존 Form/Field/Table/HTTP/QueryProvider/DB factory는 이미 책임이 분리돼 재사용합니다. FO/BO 표현, 업무별 schema·인가·트랜잭션은 유지했습니다. 삭제·로그아웃의 로컬 상태는 Query와 중복되지 않아 범용 action framework를 새로 만들지 않았습니다. 아직 없는 메뉴·API는 제품에 추가하지 않고 두 메뉴 fixture로 재사용을 검증했습니다.
+
+**TDD/구현** · 새 공통 모듈 미존재와 readValidatedJson/isSecureRequest 미구현으로 실패하는 것을 확인한 뒤 구현했습니다. 두 메뉴의 독립 로딩·복구, 인증 뒤 자식 메뉴 변경, 상위 오류 전달, 내비게이션 경로, JSON 크기·문법·schema 변환·보안 쿠키 판단을 추가했습니다. 오류를 던지는 테스트 컴포넌트의 반환 타입을 never로 명시해 테스트 타입 검사를 보완했습니다.
+
+**리뷰 보완** · 운영 Mutation의 401/403이 상세 내용은 남겨 두고 폼 오류로만 표시되는 기존 문제를 확인했습니다. 실패 테스트 후 개별 hook이 아닌 Provider 기본 정책으로 해결했습니다. 공통 factory/Provider는 주입받은 초기 정책을 기존 retry·staleTime 기본값과 병합하므로 관리자 의존이 없습니다. 실제 브라우저의 운영 저장 중 세션 만료 검사도 추가했습니다.
+
+**v9.9 최종 검증** · 테스트 타입·lint·빌드, Vitest 45개(단위24/컴포넌트21), HTTP3, Playwright25, 격리 PostgreSQL/연결12가 통과했습니다. 테스트 도우미의 Provider 정책 보존 수정 후 관련 11개도 재검증했습니다. 독립 리뷰의 운영 Mutation 인증 오류를 보완했고 재검토에서 제품 코드의 추가 조치 항목은 없었습니다. commit/push는 하지 않았습니다.
+
+### v9.8 · Suspense 전환과 전체 코드 가독성 정리
+
+**요청과 설계** · 목록을 useSuspenseQuery로 전환하고 중복 상태·전달 파일·같은 요청 코드를 줄였습니다. 검색 폼은 일반 오류 경계 밖에 남겨 실패 후 다른 조건으로 복구할 수 있습니다. 인증 오류 경계는 검색 폼까지 감싸며 URL 변경으로 초기화하지 않습니다. [설계](02-design/features/board-suspense.design.md)와 [실행 계획](01-plan/features/board-suspense.plan.md)에 범위·검증 기준을 기록했습니다.
+
+**조회 흐름** · QueryErrorResetBoundary는 Query 오류 복구, react-error-boundary 6.1.6은 오류 화면과 reset, Suspense는 데이터 없는 대기를 담당합니다. 수동 retrying state·retry 함수는 제거했습니다. 데이터가 있는 재조회는 isFetching을 표시하고, 최종 오류는 throw합니다. 401/403은 이전 데이터를 숨기고 로그인만 안내합니다. 서버 prefetch·hydration·검색 조건별 캐시는 유지합니다. 해당 버전 useSuspenseQuery는 요청 취소를 지원하지 않으므로 이전 응답의 격리를 별도 검사했습니다.
+
+**줄인 코드** · v9.7 직후와 비교해 src 파일은 108개→100개로 줄었습니다(생성 Prisma 제외). 단순 조회 hook·표 wrapper를 사용하는 위치에 합쳤고, 기능별 API는 auth/auth.ts·posts/posts.ts·admin-posts/posts.ts로 모았습니다. JSON 본문 옵션을 공통화하고 MUI 텍스트/선택 필드를 하나로 합쳤습니다. 같은 KST formatter·페이지 크기·암호 파라미터도 한곳에서 사용합니다. 운영 폼 saved state는 mutation.isSuccess로 대체했습니다.
+
+**전체 검토 기준** · src의 라우트·기능·공통 UI·도메인·저장소와 설정·테스트의 참조를 확인했습니다. API 응답 schema, 쓰기 origin, 관리자/작성자 인가, 비밀번호 비교, 공개 DTO, revision·트랜잭션·파일 잠금은 줄 수를 이유로 삭제하지 않았습니다. 작은 파일도 재사용 책임이 있으면 유지했습니다. 중요한 오류 전달·폼 재마운트·암호 파라미터·트랜잭션에는 이유를 설명하는 주석을 두었습니다.
+
+**TDD와 회귀** · 기존 구현에서 재시도 로딩 전환과 캐시 오류 뒤 표 숨김이 실패하는 것을 먼저 확인했습니다. JSON 쓰기 공통 도구도 미구현 실패를 확인한 뒤 적용했습니다. 빠른 검사는 단위 8개·컴포넌트 12개로 늘었으며 반복 실패 복구·검색 변경·자동 재시도·인증·지연 응답 격리를 포함합니다. 단순 파일 통합은 기존 동작을 유지하는 리팩토링입니다.
+
+**독립 리뷰 보완** · 같은 검색 조건에서는 resetKeys가 바뀌지 않아 성공 응답 후에도 오류 화면이 남았습니다. 요청 시작 뒤 경계를 명시적으로 reset하도록 수정했습니다. 401/403 뒤 다른 캐시 조건으로 전환하면 이전 표가 보일 수 있어 인증 경계를 바깥에 두고 로그인까지 닫힌 상태를 유지했습니다. 두 경우 모두 실패 재현 후 수정했고 재검토에서 추가 조치 항목은 없었습니다.
+
+**v9.8 최종 검증** · 테스트 타입·lint·프로덕션 빌드, Vitest 20개, HTTP 3개, Playwright 24개가 통과했습니다. DB 관련 리팩토링 후 격리 Docker PostgreSQL/연결 12개도 통과했습니다. 독립 리뷰의 두 수정 사항을 반영한 재검토에서 추가 조치 항목은 없었습니다. 커버리지는 측정하지 않았고 commit/push는 하지 않았습니다.
+
+### v9.7 · Jest 없이 빠른 테스트와 TDD
+
+**에디터 경로 인식 보완** · `tsconfig.test.json`은 명령행에서 지정할 때만 적용되고 에디터가 기본 이름으로 자동 탐색하지 못했습니다. `tests/tsconfig.json`에서 이를 상속해 새 단위·컴포넌트·지원 파일의 `@/` 별칭을 에디터에서도 해석하도록 보완했습니다. Vitest 실행 별칭은 기존 설정을 유지합니다.
+
+Vitest는 실행, RTL은 React 화면 조작, MSW는 HTTP 응답 제어를 담당합니다. Playwright·실제 PostgreSQL 검사는 유지합니다. 단위 7개와 컴포넌트 6개를 추가했고, async Server Component와 실제 SQL 검증은 기존 계층에서 담당합니다.
+
+**실제 TDD** · 관리자 목록의 수동 재시도 중 진행 안내와 비활성 버튼을 찾는 테스트가 실패하는 것을 확인한 뒤 구현했습니다. 응답 대기를 명시적으로 해제해 중복 요청 차단과 목록 복구를 검사합니다. 기존 검색 조건·401/403·응답 형식·자동 재시도 검사는 회귀 테스트입니다. 전체 기능을 TDD로 재작성하거나 커버리지를 측정한 것은 아닙니다.
+
+**설정** · Vitest 5.1.2·RTL 16.3.3·MSW 3.0.8을 고정했습니다. MSW의 peer 조건에 맞춰 TypeScript를 5.8.3→5.9.3으로 올렸습니다. Node 조건은 `^22.18.0 || ^24.0.0 || >=26.0.0`입니다. 테스트 전용 tsconfig와 Node/jsdom 프로젝트를 분리하고 Playwright가 신규 테스트를 수집하지 않게 했습니다. Jest runner는 추가하지 않았습니다.
+
+**주의했던 점** · 상대 URL의 테스트용 origin 보정은 MSW 시작 후의 fetch를 사용해야 합니다. 시작 전 fetch를 저장하면 모킹을 우회합니다. 각 테스트 후 handler·DOM·QueryClient를 정리합니다. bkit 계획/설계와 Superpowers TDD·디버깅·검증·독립 리뷰를 사용했습니다.
+
+**실행** · `npm run test:fast`는 빠른 13개, `npm run test:watch`는 변경 감시, `npm run test:all`은 테스트 타입·lint·빠른 검사·빌드·HTTP·Playwright입니다. 실제 DB는 `bash scripts/test-database.sh`로 별도 실행합니다. [초보자용 설명과 실제 테스트 위치](temp/testing-guide.md)를 참고합니다.
+
+**v9.7 최종 검증** · 테스트 타입·lint·프로덕션 빌드, Vitest 13개, HTTP 3개, Playwright 24개, 격리 PostgreSQL/연결 12개가 통과했습니다. 사용자 DB는 변경하지 않았고 commit/push는 하지 않았습니다.
+
 ### v9.6 커밋 전 최종 확인
 
 사용자가 현재까지 작업의 commit을 요청했고, 기존 작업 규칙에 따라 push도 포함합니다. v9.1~v9.6을 현재 완료 버전 v9.6으로 묶습니다. 사용자 db.json·로컬 환경변수·CA·인증 파일·백업·외부 bkit 사본은 제외합니다.
@@ -803,27 +851,28 @@ function PostDetail() {
 ### v11 · 테스트 체계 정리
 
 - 기존 Playwright와 HTTP 통합 검증을 유지하고, 순수 정책·schema·변환 함수 및 동기 UI 테스트를 빠른 계층으로 분리한다.
-- 이 프로젝트의 제안은 **Vitest + React Testing Library + 필요한 API 모킹에 MSW + 핵심 E2E에 Playwright**이다. 설치 확정이 아니며 기존 node:test와의 역할 중복도 정리한다.
+- 이 프로젝트의 제안은 **Vitest + React Testing Library + 필요한 API 모킹에 MSW + 핵심 E2E에 Playwright**이다. v9.7에 빠른 계층을 먼저 도입했으며, v11에서는 CI·대상 확대와 기존 node:test의 역할을 정리한다.
 - 테스트 파일 배치·fixture·명령·실패 산출물·DB 격리·측정할 커버리지 범위를 문서화한다. 숫자만 높이는 100% 목표보다 인증/소유권/비공개 노출/충돌/입력 보존 같은 위험을 우선한다.
 - 변경 기능에는 실패 테스트를 먼저 쓰고 최소 구현→리팩토링한다. v9 DB 작업과 v10 배포 smoke test도 이 원칙으로 동반 진행한다.
 
 ## 4. 현재 TDD는 적용되는가?
 
-**부분적으로 적용됐다. 전면 TDD라고 말할 수는 없다.** TDD는 도구 이름이 아니라 실패 테스트(Red) → 최소 구현(Green) → 구조 개선(Refactor)의 개발 순서다. 테스트가 존재한다는 사실만으로 과거 작업 전체가 TDD였다는 증거가 되지는 않는다.
+**부분적으로 적용됐다. 전면 TDD라고 말할 수는 없다.** TDD는 실패 테스트(Red) → 최소 구현(Green) → 구조 개선(Refactor)의 개발 순서다. 테스트가 있다는 사실만으로 과거 작업 전체가 TDD였다는 뜻은 아니다.
 
-- Node 내장 `node:test` 기반 `server.test.mjs`: HTTP 통합 3개.
-- Playwright: 총 18개. 관리자 개발 모드·구조·계약·Query·게시판·운영·디자인을 검사한다. 이 중 순수 계약/캐시/구조 검사도 있으므로 모두 브라우저 E2E 18개로 표현하지 않는다.
-- 기록상 운영 API와 디자인, 모바일 제목 열 너비(72px 재현 → 200px 초과 검증)의 실패 테스트 후 구현/재검증을 확인했다.
-- 직전 코드의 타입·린트·포맷·HTTP 3개·Playwright 18개가 통과했고 Webpack 빌드도 확인했다. 인수인계 및 이번 문서 정리에서는 제품 테스트 전체를 다시 실행한 것은 아니다.
-- Chromium만 설정되어 있다. 모든 브라우저/기기/보조기기에 대한 인증이 아니다. 커버리지도 측정하지 않았다. bkit 계획 일치율은 테스트 커버리지나 보안 인증이 아니다.
-- 현재 직접 도입된 것은 Playwright와 Node test runner다. Vitest·Jest·MSW·RTL은 미도입이다. page.route 및 임시 json-server 오류/지연 제어를 MSW 사용이라고 부르지 않는다.
+- v9.9: Vitest 단위24개·컴포넌트21개. v9.8의 조회 경계를 공통화하고 여러 메뉴의 독립 복구·조회/저장 인증 오류 정책을 검증했다.
+- 기존 계층: Node HTTP 3개·Playwright 25개·DB/연결 통합 12개. Playwright에는 계약·구조·캐시 검사도 포함된다.
+- 예전 운영 API·디자인·모바일 열 너비, v9 검색 갱신과 연결 대기에서도 실패 후 구현 기록이 있다.
+- Chromium만 설정되어 있고 코드 커버리지는 측정하지 않았다. bkit 계획 일치율은 커버리지나 보안 인증이 아니다.
+- Vitest·RTL·MSW를 사용하고 Jest는 제외했다. Playwright의 page.route와 MSW는 별개의 응답 제어다.
+
+최신 실행 결과는 위 v9.9 기록과 README에 남긴다.
 
 ## 5. 테스트 도구의 정의·사용법·선택 이유
 
 | 도구                                                                                   | 역할                                             | 이 프로젝트에서의 사용/제안                                                                         |
 | -------------------------------------------------------------------------------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
 | [Playwright](https://playwright.dev/docs/intro)                                        | 실제 브라우저 자동화·E2E, trace/스크린샷         | 이미 사용. 로그인→작성→수정/삭제, 관리자 운영, URL/뒤로 가기·hydration 확인                         |
-| [Vitest](https://vitest.dev/guide/)                                                    | 단위/통합 테스트 runner, mock·assertion·coverage | 도입 후보. schema·정책·변환 함수·동기 UI를 빠르게 검증. Next.js를 Vite로 전환하는 뜻이 아님         |
+| [Vitest](https://vitest.dev/guide/)                                                    | 단위/통합 테스트 runner, mock·assertion·coverage | v9.7 도입. 정책·변환 함수·동기 UI를 빠르게 검증. Next.js를 Vite로 전환하는 뜻이 아님                |
 | [Jest](https://jestjs.io/docs/getting-started)                                         | 단위/통합 runner, mock·snapshot·coverage         | Vitest의 대안. 기존 팀 Jest 자산/플러그인이 많다면 합리적. 둘을 같은 역할로 중복 설치할 이유는 없음 |
 | [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/) | 사용자 관점 DOM 상호작용·화면 조회 도구          | Vitest/Jest와 조합. 폼 라벨·오류·버튼 동작 검증. 독립 runner가 아님                                 |
 | [MSW](https://mswjs.io/docs/)                                                          | 브라우저/Node 네트워크 계층 API 모킹             | 성공/빈 결과/401/403/409/500/지연을 재현. runner나 실제 DB의 대체품이 아님                          |
@@ -841,7 +890,7 @@ node --test server.test.mjs
 npm run test:browser
 ```
 
-`npm test`는 현재 빌드와 Node HTTP 테스트를 실행하고 Playwright까지 자동 포함하지 않는다. 현재 환경에서 기본 빌드와 Webpack 빌드 선택 이유는 기존 기록을 먼저 확인한다.
+`npm test`는 v9.7부터 빠른 테스트·빌드·Node HTTP 테스트를 실행하며 Playwright는 `test:all` 또는 `test:browser`로 실행한다. 현재 환경에서 기본 빌드와 Webpack 빌드 선택 이유는 기존 기록을 먼저 확인한다.
 
 ### 도입 후 작성 방식 예시 · 아래는 미설치 도구의 설명용
 
@@ -857,7 +906,7 @@ test('작성자만 자신의 글을 수정할 수 있다', () => {
 })
 ```
 
-위 함수는 개념 설명용이며 기존 서버 정책을 대체하지 않는다. Jest는 유사한 test/expect 구조로 작성하되 Next 공식 `next/jest` 설정을 따른다. 설정 후 명령 예시는 `npx vitest run`, 대안 선택 시 `npx jest`이며 현재는 설치하지 않았으므로 실행하지 않는다.
+위 함수는 개념 설명용이며 기존 서버 정책을 대체하지 않는다. Jest는 유사한 test/expect 구조로 작성하되 Next 공식 `next/jest` 설정을 따른다. 설정 후 명령 예시는 `npx vitest run`, 대안 선택 시 `npx jest`이며 Vitest는 설치했으며 Jest는 도입하지 않았다.
 
 MSW 예시: 실제 API 대신 오류 응답을 반환하고 UI 재시도/오류 안내를 검증한다. [공식 Quick start](https://mswjs.io/docs/quick-start) 기준으로 선택한 runner에 생명주기를 연결한다.
 
