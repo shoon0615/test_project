@@ -31,6 +31,8 @@
 
 **이동 후 경로 점검** · 로컬 환경 설정의 URL 인코딩된 인증서 경로 두 곳을 새 `board/ui/.certs` 위치로 수정하고 실제 파일 존재를 확인했습니다. bkit의 기존 `docs` 경로는 `board/ui/docs` 심볼릭 링크로 `board/docs`에 연결했습니다. 실행 가이드·환경 예제와 상대 링크를 갱신했으며 TLS 단위 테스트 7개를 통과했습니다. 실제 DB 읽기 연결은 실행 환경의 DNS 오류(EAI_AGAIN), 개발 서버 시작은 포트 바인딩 제한(EPERM)으로 검증하지 못했습니다. 기존 서버 재시작과 실제 DB 연결 확인이 남습니다.
 
+**배포 전 빌드 보완** · 원격 CI에서 Tailwind가 문서 심볼릭 링크를 따라 앱 외부 파일을 검색하며 Turbopack 빌드가 실패했습니다. CSS 클래스 검색을 `src`로 제한했고 동일한 Turbopack 운영 빌드가 로컬에서 통과했습니다. 원격 CI와 운영 배포는 별도로 확인합니다.
+
 v10 운영 배포·Release를 마쳤고 다음 주제는 Java + Spring Boot + 별도 개발 PostgreSQL API 연결입니다. 사용자가 새 브랜치 이름을 side-fo-api로 지정했으며 전체 경로는 `feature/side-fo-api`로 기록합니다. 최신 dev에서 시작해 v11.x를 같은 브랜치의 커밋으로 진행합니다. 현재는 대화·상태 기록만 했고 새 브랜치 생성과 구현은 시작하지 않았습니다. v12 Docker PostgreSQL + NestJS 계획도 유지합니다. [다음 context 인수인계](handoff.md)에 현재 기준점·검증 결과·보존할 변경과 첫 작업 순서를 정리했습니다.
 
 **추가 작업 기준** · 기존 형식을 참고해 README와 notes에 버전별 작업과 검증을 기록하고 GitHub Issues·Wiki도 작업과 병행합니다. 당분간 Spring Boot와 NestJS API의 게시판 연결이 목표이며 커밋 시 dev·main 병합이나 배포는 하지 않습니다. 아래 과거 로드맵의 v11 테스트 체계는 당시 제안이며 현재 v11은 Spring Boot 연결입니다. 테스트는 각 변경에 동반합니다.
