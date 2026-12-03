@@ -18,7 +18,6 @@ export const signupSchema = credentialsSchema.extend({
     .min(1, '표시 이름을 입력해 주세요.')
     .max(24, '표시 이름은 24자 이하로 입력해 주세요.')
 })
-export const loginFormSchema = credentialsSchema.extend({ displayName: z.string() })
 export type SignupInput = z.infer<typeof signupSchema>
 
 export const memberSchema = z.object({ id: z.string(), displayName: z.string() })

@@ -2,7 +2,8 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { loginFormSchema, signupSchema, type SignupInput } from '@/domain/auth/model'
+import { z } from 'zod'
+import { credentialsSchema, signupSchema, type SignupInput } from '@/domain/auth/model'
 import { paths } from '@/config/paths'
 import { Form } from '@/common/components/form/form'
 import { FormField, FormServerError } from '@/common/components/form/form-field'
@@ -11,6 +12,9 @@ import { Button } from '@/common/components/ui/button'
 import { login, signup } from '../api/auth'
 import { Layers3, ArrowLeft } from 'lucide-react'
 import { Card, CardHeader, CardContent, CardFooter } from '@/common/components/ui/card'
+
+// 로그인도 공통 폼의 입력 모양을 유지합니다. 서버 로그인 계약은 credentialsSchema입니다.
+const loginFormSchema = credentialsSchema.extend({ displayName: z.string() })
 
 export function AccountForm({ action }: { action: 'login' | 'signup' }) {
   const router = useRouter()

@@ -23,6 +23,16 @@
 
 ## 버전별 작업 기록
 
+### v9.9.2 · README 현행화와 계층 역할 검토
+
+**문서 수정** · 한눈에 보기의 MUI·테스트·지원 Node 범위를 보완하고 현재 버전을 v8에서 v9.9.2로 맞췄습니다. 실제 인증/관리자 API, domain의 DB 조합·이관, Prisma 자동 생성·schema/migration·CLI·테스트 설정을 폴더 구조에 반영했습니다. 바로 실행 안내도 JSON/PostgreSQL 모드를 구분합니다. [현재 README](../README.md#한눈에-보기).
+
+**구조 판단** · 생성 코드 제외 105개 TS/TSX의 정적 의존과 대표 구현을 검토했습니다. common/config의 역방향 업무 의존이나 feature 간 직접 참조는 발견하지 못했습니다. 로그인 화면 전용 loginFormSchema만 domain에서 AccountForm의 비공개 상수로 옮겼으며 파일 수·검증 동작은 같습니다. domain은 저장소·Next 세션도 포함하는 구성이고 common의 DB 생성 함수는 프로젝트 생성 Client에 연결됨을 명시했습니다. 관리자 조회의 저장 방식 조합은 후속 API 교체 때 검토할 후보입니다. [근거와 검증](03-review/architecture-review.md).
+
+**검증** · 앱/테스트 타입·lint·Vitest 50개·아키텍처 계약 2개, 변경 파일 형식과 공백 검사가 통과했습니다. README 경로 49개와 README/검토 기록의 로컬 링크도 확인했습니다. 빌드·HTTP·실제 브라우저·DB 검사는 이번 위치 이동과 문서 정리에서 반복하지 않았습니다.
+
+**Git 작업 기준** · 사용자는 v6·v7처럼 버전별 브랜치에서 작업하고 병합 기록이 Git graph에 남기를 원합니다. v9.6·v9.9의 기존 구현 커밋은 보존한 채 버전 브랜치와 병합 기록을 추가했습니다. 이후에도 버전 브랜치 → 커밋 → `feature/side-fo-ui`에 fast-forward를 생략한 병합(`--no-ff`) 순서로 진행합니다. 이번 v9.9.1은 `feature/side-samples-v9.9.1`, v9.9.2는 `feature/side-architecture-v9.9.2`로 나눕니다. 원격 push는 별도 요청 시 진행합니다.
+
 ### v9.9.1 · 처음 온 개발자를 위한 실행 가능한 샘플
 
 **읽는 순서** · [샘플 가이드](temp/sample-guide.md)에서 화면 → API → 테스트로 이어집니다. `features/sample-posts`의 파일 2개가 기존 공개 게시글 API·schema·HTTP 함수·QueryBoundary를 재사용합니다. 샘플 URL 대신 파일과 테스트를 제공하며, 테스트는 DB·환경 변수 없이 실행합니다.
