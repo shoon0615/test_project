@@ -23,6 +23,12 @@
 
 ## 버전별 작업 기록
 
+### v10.3 · 배포 프로젝트와 CA 연결 준비
+
+Vercel GitHub 앱 접근 허용 후 `side-board` 프로젝트를 생성했습니다. `side/board` root, Node 22, 서울 함수 지역, Preview 자동 배포 중지를 적용했습니다. [설정 안내](releases/deploy-guide.md)에 운영 브랜치와 Production 전용 환경 변수를 정리했습니다.
+
+로컬 인증서 경로를 배포 서버에서 사용할 수 없어 `BOARD_DATABASE_CA` PEM 환경 변수 지원을 추가했습니다. URL의 `sslmode=verify-full`을 확인하고 pg의 인증서·호스트 검증을 유지합니다. 관련 테스트 7개 실패→구현→성공과 기존 Supabase의 읽기 전용 `SELECT 1` 연결 성공을 확인했습니다. 배포 완료 여부와 외부 기능 확인 결과는 설정 이후 별도로 기록합니다.
+
 ### v10.2 · CI 구성과 외부 연결 확인
 
 GitHub CLI 인증 후 단계별 Issue #4~#8 등록과 Wiki 게시를 확인했습니다. Vercel도 재인증 후 팀 조회에 성공했습니다. `.github/workflows/board-ci.yml`에 타입·lint·Vitest·운영 빌드·HTTP·Playwright·임시 PostgreSQL 검사를 구성했습니다. [원격 CI](https://github.com/shoon0615/test_project/actions/runs/47069347802)에서 커밋 `2eeda519`의 타입·lint·운영 빌드와 Vitest 50·HTTP 3·Playwright 25·격리 DB 12개가 모두 통과했습니다. 로컬 빌드 차단은 원격에서 재현되지 않았습니다. [CI 사용 안내](releases/ci-guide.md)에 실행 조건과 로그 위치를 정리했습니다.
