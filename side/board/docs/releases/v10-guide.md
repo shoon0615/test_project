@@ -4,13 +4,13 @@
 
 ## 진행 상태
 
-| 단계  | 작업                               | 상태                |
-| ----- | ---------------------------------- | ------------------- |
-| v10.1 | Issues·PR 템플릿·Wiki 진입점       | 완료 · Issue #4     |
-| v10.2 | GitHub Actions·운영 빌드·회귀 검사 | 완료 · Issue #5     |
-| v10.3 | Vercel + Supabase 배포             | GitHub 앱 설치 필요 |
-| v10.4 | 로그인 제한·오류 확인·백업/복구    | 예정                |
-| v10.5 | 문서 점검·태그·Release             | 예정                |
+| 단계  | 작업                               | 상태                           |
+| ----- | ---------------------------------- | ------------------------------ |
+| v10.1 | Issues·PR 템플릿·Wiki 진입점       | 완료 · Issue #4                |
+| v10.2 | GitHub Actions·운영 빌드·회귀 검사 | 완료 · Issue #5                |
+| v10.3 | Vercel + Supabase 배포             | 프로젝트 생성 · 운영 설정 대기 |
+| v10.4 | 로그인 제한·오류 확인·백업/복구    | 예정                           |
+| v10.5 | 문서 점검·태그·Release             | 예정                           |
 
 ## 등록할 작업과 완료 조건
 
@@ -31,6 +31,8 @@
 [CI 사용 안내](ci-guide.md) · [성공 실행](https://github.com/shoon0615/test_project/actions/runs/47069347802), 커밋 `2eeda519`: Vitest 50·HTTP 3·Playwright 25·DB 12개 통과. 실패 자료 보존 설정을 포함하며 이번 성공 실행에서는 업로드가 생략됐습니다.
 
 ### v10.3 · 배포
+
+[배포 설정 안내](deploy-guide.md) · Vercel `side-board` 프로젝트를 만들고 저장소·root·Node 22·서울 지역을 설정했습니다. Production 환경 변수와 운영 브랜치는 확인 대기 중입니다.
 
 - [ ] root=`side/board`, 운영 브랜치=`feature/side-fo-ui` 명시
 - [ ] `BOARD_STORAGE=postgres`, 운영 DB·TLS·관리자 설정 확인

@@ -9,7 +9,7 @@
 - `.github/ISSUE_TEMPLATE/board-*.yml`: 게시판 작업/버그의 목표·재현·완료 조건. `PULL_REQUEST_TEMPLATE/board.md`: 관련 작업·범위·검증·배포 영향. 다른 프로젝트의 템플릿 사용을 막지 않습니다.
 - `docs/releases/v10-guide.md`: 마무리 순서와 완료 상태의 원본. Wiki는 이 문서와 README·샘플·구조/테스트 문서의 안내 페이지로 사용하며 중복 본문은 늘리지 않습니다.
 - CI는 루트 `.github/workflows`에 두되 `side/board`를 working-directory로 지정합니다. 실제 운영 DB·회원/세션 원본·로컬 환경 파일 없이 검사합니다. 앱 빌드와 DB 검사를 분리하되 DB HTTP 검사는 검증된 같은 빌드를 사용합니다.
-- Vercel은 계정/프로젝트를 조회한 뒤 대상 root·브랜치·환경을 명시합니다. 기본 main에는 앱이 없으므로 자동 추정하지 않습니다. CA 파일의 로컬 절대 경로는 그대로 배포할 수 없어 배포 환경에서 안전하게 공급할 방법을 확인합니다.
+- Vercel은 계정/프로젝트를 조회한 뒤 대상 root·브랜치·환경을 명시합니다. 기본 main에는 앱이 없으므로 자동 추정하지 않습니다. CA 파일의 로컬 절대 경로는 그대로 배포할 수 없어 Production의 `BOARD_DATABASE_CA` PEM 값을 pg에 전달합니다. URL의 `verify-full` 확인 뒤 URL SSL 옵션의 덮어쓰기를 제거하고 `rejectUnauthorized: true`를 적용합니다. 로컬 파일 방식은 유지합니다.
 - 로그인 제한은 HTTP 429/Retry-After와 반복 요청·정상 인증·분산 저장 계약을 테스트합니다. 로그는 이벤트명·HTTP 상태·요청 추적 정보를 중심으로 하고 비밀번호·쿠키·DB 주소·게시글 본문은 남기지 않습니다.
 - 코드 롤백과 DB migration/복원을 구분합니다. 운영 DB 전체 복원은 데이터 손실·중단이 있으므로 절차를 준비하고 격리 DB에서 연습하며 자동으로 실제 DB를 되돌리지 않습니다.
 
