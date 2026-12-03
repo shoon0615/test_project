@@ -23,6 +23,12 @@
 
 ## 버전별 작업 기록
 
+### v10.1 · 첫 배포 마무리 착수와 협업 문서
+
+사용자가 v10.1~v10.5 브리핑을 승인했습니다. [계획](01-plan/features/board-release.plan.md)과 [설계](02-design/features/board-release.design.md)에 첫 배포·자동 검사·운영/복구·Release 기준을 기록했습니다. [마무리 가이드](releases/v10-guide.md)가 현재 상태의 원본입니다.
+
+게시판 전용 작업/버그 Issue form과 선택형 PR 템플릿을 준비했습니다. 기존 다른 Wiki 예제를 덮어쓰지 않고 실제 `side/board`용 Board-Overview 안내를 추가합니다. GitHub 앱은 Issue 생성 시 403, CLI는 미인증이므로 등록 권한을 요청했고 초안을 마무리 가이드에 보존했습니다. Vercel 도구도 인증 재요청이 반복되어 재연결을 요청했습니다. Wiki·로컬 구현·CI 준비는 독립적으로 계속합니다.
+
 ### v9.9.2 · README 현행화와 계층 역할 검토
 
 **문서 수정** · 한눈에 보기의 MUI·테스트·지원 Node 범위를 보완하고 현재 버전을 v8에서 v9.9.2로 맞췄습니다. 실제 인증/관리자 API, domain의 DB 조합·이관, Prisma 자동 생성·schema/migration·CLI·테스트 설정을 폴더 구조에 반영했습니다. 바로 실행 안내도 JSON/PostgreSQL 모드를 구분합니다. [현재 README](../README.md#한눈에-보기).
