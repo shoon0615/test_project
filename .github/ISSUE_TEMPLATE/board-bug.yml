@@ -1,5 +1,5 @@
 name: 게시판 버그
-description: side/board의 문제를 재현할 수 있게 기록합니다.
+description: board의 문제를 재현할 수 있게 기록합니다.
 title: "[Board Bug] "
 body:
   - type: textarea
