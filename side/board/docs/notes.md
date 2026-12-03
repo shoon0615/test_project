@@ -27,7 +27,9 @@
 
 Vercel GitHub 앱 접근 허용 후 `side-board` 프로젝트를 생성했습니다. `side/board` root, Node 22, 서울 함수 지역, Preview 자동 배포 중지를 적용했습니다. [설정 안내](releases/deploy-guide.md)에 운영 브랜치와 Production 전용 환경 변수를 정리했습니다.
 
-로컬 인증서 경로를 배포 서버에서 사용할 수 없어 `BOARD_DATABASE_CA` PEM 환경 변수 지원을 추가했습니다. URL의 `sslmode=verify-full`을 확인하고 pg의 인증서·호스트 검증을 유지합니다. 관련 테스트 7개 실패→구현→성공과 기존 Supabase의 읽기 전용 `SELECT 1` 연결 성공을 확인했습니다. 배포 완료 여부와 외부 기능 확인 결과는 설정 이후 별도로 기록합니다.
+로컬 인증서 경로를 배포 서버에서 사용할 수 없어 `BOARD_DATABASE_CA` PEM 환경 변수 지원을 추가했습니다. URL의 `sslmode=verify-full`을 확인하고 pg의 인증서·호스트 검증을 유지합니다. 관련 테스트 7개 실패→구현→성공과 기존 Supabase의 읽기 전용 `SELECT 1` 연결 성공을 확인했습니다. 첫 배포는 `DATABASE_URL` 형식 검증에서 중단됐고, 사용자가 수정한 뒤 빌드는 성공했습니다. 실행 시 CA 형식 오류가 확인되어 로컬에서 검증한 공개 인증서 PEM 원본을 Production 변수에 직접 재등록했습니다. DB/관리자 비밀 값은 조회하거나 변경하지 않았습니다.
+
+재배포 `dpl_8eSi7LC9xJKBDSfN2a2kqtw5vj5X`는 `READY`, 배포 커밋은 `f47825f0`입니다. [운영 URL](https://side-board.vercel.app)에 일반 HTTP 요청으로 홈 200·게시글 API 200(18개)·비로그인 관리자 API 401을 확인했습니다. 확인 시점의 새 배포 error/fatal 로그는 없었습니다. 회원/관리자 변경 흐름과 자동 운영 브랜치 추적 확인은 남아 있어 v10.3 전체 완료로 표시하지 않습니다.
 
 ### v10.2 · CI 구성과 외부 연결 확인
 

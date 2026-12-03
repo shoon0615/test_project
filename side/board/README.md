@@ -2,7 +2,7 @@
 
 누구나 글을 읽고 회원은 글을 작성·수정·삭제할 수 있는 사용자용(FO) 게시판과 개발용 관리자(BO) 목록입니다.
 
-**v10 마무리 진행 중** · [작업 범위와 완료 조건](docs/releases/v10-guide.md)을 기준으로 협업 문서 → CI → 첫 배포 → 운영·복구 → Release를 진행합니다. v10.1 협업 문서와 v10.2 [CI 자동 검사](docs/releases/ci-guide.md)를 완료했습니다. v10.3 [배포 설정](docs/releases/deploy-guide.md)을 진행 중입니다. 기존 기능 기준은 v9.9.2이며 배포 완료와 구분합니다. [게시판 Wiki](https://github.com/shoon0615/test_project/wiki/Board-Overview)
+**v10 마무리 진행 중** · [작업 범위와 완료 조건](docs/releases/v10-guide.md)을 기준으로 협업 문서 → CI → 첫 배포 → 운영·복구 → Release를 진행합니다. v10.1 협업 문서와 v10.2 [CI 자동 검사](docs/releases/ci-guide.md)를 완료했습니다. v10.3 [운영 배포](https://side-board.vercel.app)의 홈·DB 조회를 확인했습니다. 회원/관리자 전체 흐름 검증은 진행 중입니다. [배포 설정](docs/releases/deploy-guide.md). 기존 기능 기준은 v9.9.2이며 배포 완료와 구분합니다. [게시판 Wiki](https://github.com/shoon0615/test_project/wiki/Board-Overview)
 
 ## 목차
 
