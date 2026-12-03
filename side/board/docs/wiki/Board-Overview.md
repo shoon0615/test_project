@@ -6,11 +6,11 @@ Next.js 화면·API, Prisma + Supabase PostgreSQL, 자체 회원/관리자 세�
 
 ## 처음 읽는 순서
 
-1. [README: 실행·현재 구조](https://github.com/shoon0615/test_project/blob/feature/side-fo-ui/side/board/README.md)
-2. [작은 샘플: 화면 → 요청 → 테스트](https://github.com/shoon0615/test_project/blob/feature/side-fo-ui/side/board/docs/temp/sample-guide.md)
-3. [폴더 역할과 구조 검토](https://github.com/shoon0615/test_project/blob/feature/side-fo-ui/side/board/docs/03-review/architecture-review.md)
-4. [테스트 도구와 예시](https://github.com/shoon0615/test_project/blob/feature/side-fo-ui/side/board/docs/temp/testing-guide.md)
-5. [v10 배포·운영 마무리 상태](https://github.com/shoon0615/test_project/blob/feature/side-fo-ui/side/board/docs/releases/v10-guide.md)
+1. [README: 실행·현재 구조](https://github.com/shoon0615/test_project/blob/main/side/board/README.md)
+2. [작은 샘플: 화면 → 요청 → 테스트](https://github.com/shoon0615/test_project/blob/main/side/board/docs/temp/sample-guide.md)
+3. [폴더 역할과 구조 검토](https://github.com/shoon0615/test_project/blob/main/side/board/docs/03-review/architecture-review.md)
+4. [테스트 도구와 예시](https://github.com/shoon0615/test_project/blob/main/side/board/docs/temp/testing-guide.md)
+5. [v10 배포·운영 마무리 상태](https://github.com/shoon0615/test_project/blob/main/side/board/docs/releases/v10-guide.md)
 
 ## 실행과 검사
 
@@ -25,6 +25,8 @@ npm run dev
 
 ## 개발·배포 흐름
 
-버전 브랜치에서 구현하고 검증한 뒤 `feature/side-fo-ui`에 병합·push합니다. 병합 브랜치를 삭제해도 Git graph의 커밋과 병합 기록은 남습니다. 현재 v10은 첫 배포와 운영 준비를 진행하는 단계이며 실제 배포 완료 여부는 위 마무리 상태 문서에서 확인합니다.
+`dev`에서 버전 작업 브랜치를 만들고, 검증 후 dev에는 **Create a merge commit**으로 상세 이력을 남깁니다. 운영 main에는 **Squash and merge**로 배포 단위 한 커밋을 반영합니다. main을 dev에 다시 병합해 다음 배포의 기준점을 동기화합니다. Vercel은 main의 `side/board`를 배포합니다.
+
+[브랜치·CI 안내](https://github.com/shoon0615/test_project/blob/main/side/board/docs/releases/ci-guide.md) · [운영 게시판](https://side-board.vercel.app)
 
 문서의 원본은 저장소의 README·docs입니다. Wiki는 원본을 찾는 안내로 유지합니다. Java/Spring Boot/PostgreSQL, 이후 Docker PostgreSQL/NestJS는 첫 배포 뒤의 후속 학습 계획입니다.

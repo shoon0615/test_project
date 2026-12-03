@@ -2,9 +2,9 @@
 
 누구나 글을 읽고 회원은 글을 작성·수정·삭제할 수 있는 사용자용(FO) 게시판과 관리자(BO) 목록입니다.
 
-**v10 마무리 진행 중** · [운영 게시판](https://side-board.vercel.app) · [진행 상태](docs/releases/v10-guide.md) · [운영·복구 안내](docs/releases/operations-guide.md)
+**v10 · 기본 게시판 배포·운영** · [운영 게시판](https://side-board.vercel.app) · [진행 상태](docs/releases/v10-guide.md) · [운영·복구 안내](docs/releases/operations-guide.md)
 
-협업 문서·CI·배포와 회원/게시글 브라우저 검증을 완료했습니다. 인증 제한·DB 상태 API도 운영에 반영했습니다. 관리자 전체 흐름도 운영에서 확인했습니다. main(운영, squash merge)·dev(개발, merge commit) 흐름으로 최종 승격·Release를 진행 중입니다. 기존 학습 기능 기준은 v9.9.2입니다. [게시판 Wiki](https://github.com/shoon0615/test_project/wiki/Board-Overview)
+협업 문서·CI·배포와 회원/게시글 브라우저 검증을 완료했습니다. 인증 제한·DB 상태 API도 운영에 반영했습니다. 관리자 전체 흐름도 운영에서 확인했습니다. main은 운영(squash merge), dev는 개발 통합(merge commit)으로 사용합니다. [v10 Release](https://github.com/shoon0615/test_project/releases/tag/board-v10.0.0)에서 출시 커밋과 검증 결과를 확인합니다. 기존 학습 기능 기준은 v9.9.2입니다. [게시판 Wiki](https://github.com/shoon0615/test_project/wiki/Board-Overview)
 
 ## 목차
 

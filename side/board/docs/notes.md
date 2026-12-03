@@ -27,7 +27,7 @@
 
 사용자가 main=운영, dev=개발 통합을 확정했습니다. dev는 Create a merge commit으로 상세 이력을 보존하고, main은 Squash and merge로 배포 단위 한 커밋을 남깁니다. main의 운영 커밋은 dev로 다시 병합해 다음 배포 기준점을 맞춥니다. [브랜치와 CI 안내](releases/ci-guide.md)에 이유와 절차를 기록했습니다.
 
-Vercel은 이미 main을 추적하므로 이 설정을 유지합니다. 기존 main→dev→side-fo-ui의 다른 학습 예제/커밋도 보존하며 배포 root는 side/board로 고정합니다. CI의 main/dev 실행 조건과 PR 경로 필터를 정리했습니다. 중단된 관리자 운영 검증은 실제 MUI 비밀번호 라벨에 맞게 검증 선택자를 보완했습니다. 운영 Playwright에서 관리자 로그인·검색·페이지 보정·숨김·복구·로그아웃 및 회원·게시글 흐름이 모두 통과했고 임시 데이터를 정리했습니다. 승격·배포·Release 결과는 실제 확인 후 기록합니다.
+Vercel은 이미 main을 추적하므로 이 설정을 유지합니다. 기존 main→dev→side-fo-ui의 다른 학습 예제/커밋도 보존하며 배포 root는 side/board로 고정합니다. CI의 main/dev 실행 조건과 PR 경로 필터를 정리했습니다. 중단된 관리자 운영 검증은 실제 MUI 비밀번호 라벨에 맞게 검증 선택자를 보완했습니다. 운영 Playwright에서 관리자 로그인·검색·페이지 보정·숨김·복구·로그아웃 및 회원·게시글 흐름이 모두 통과했고 임시 데이터를 정리했습니다. 출시 태그는 `board-v10.0.0`을 사용하며 [GitHub Release](https://github.com/shoon0615/test_project/releases/tag/board-v10.0.0)가 최종 main 커밋과 실제 발행 상태를 기록합니다. 저장소 문서는 승격 전 확인한 사실과 절차를 보존하고, 발행 시점/커밋은 Release와 Git graph로 추적합니다.
 
 ### v10.4 · 운영 전체 검증과 기본 운영 준비
 

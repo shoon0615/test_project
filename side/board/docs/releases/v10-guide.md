@@ -10,7 +10,7 @@
 | v10.2 | GitHub Actions·운영 빌드·회귀 검사 | 완료 · Issue #5               |
 | v10.3 | Vercel + Supabase 배포             | 운영 전체 검증 완료           |
 | v10.4 | 로그인 제한·오류 확인·백업/복구    | 기본 운영 기능 배포·검증 완료 |
-| v10.5 | 문서 점검·태그·Release             | 예정                          |
+| v10.5 | 문서 점검·태그·Release             | Release 링크에서 확인         |
 
 ## 등록할 작업과 완료 조건
 
@@ -56,8 +56,8 @@
 ### v10.5 · Release
 
 - [x] 실행·테스트·배포·운영 문서 링크 점검
-- [ ] 실제 배포 결과·알려진 제한·후속 계획 정리
-- [ ] 배포 완료 커밋에 태그와 GitHub Release 작성
+- [x] 실제 배포 결과·알려진 제한·후속 계획 정리
+      태그와 최종 출시 상태는 [board-v10.0.0 Release](https://github.com/shoon0615/test_project/releases/tag/board-v10.0.0)와 [Issue #8](https://github.com/shoon0615/test_project/issues/8)에서 확인합니다. 이 저장소 문서에는 출시 전 검증 결과와 절차를 기록하고, 최종 운영 커밋은 Release가 가리키는 main 커밋으로 식별합니다.
 
 ## 문서는 어디에 두나요?
 
@@ -73,3 +73,11 @@
 Issue → `feature/side-release-v10` 하나에서 세부 버전별 구현·검증·커밋·push → v10 전체 완료 후 기존 `feature/side-fo-ui`에 한 번만 no-ff 병합 → dev에 merge commit → main에 squash merge → main을 dev로 동기화 순서입니다. 이후 작업 브랜치는 dev에서 파생합니다. 기존 v10.1~v10.3 병합 이력은 유지합니다. PR을 사용할 때는 저장소의 `board.md` 템플릿을 선택합니다. GitHub의 Issue 자동 종료는 기본 브랜치 병합 조건에 영향을 받으므로 현재 통합 브랜치의 완료 상태를 직접 확인합니다.
 
 Spring Boot + PostgreSQL, 이어서 Docker PostgreSQL + NestJS는 첫 배포 이후의 후속 학습으로 유지합니다. 이번 Docker DB 테스트가 이 후속 단계를 완료한 뜻은 아닙니다.
+
+## 출시 범위와 제한
+
+기본 게시판의 자체 인증·작성자 권한·관리자 운영, Prisma/Supabase 저장, CI와 운영 health/인증 제한을 포함합니다. 검증된 CI는 테스트 105개와 격리 DB 백업/복원이며 실제 운영 브라우저의 회원·게시글·관리자 흐름도 통과했습니다.
+
+운영 백업 예약/PITR, 외부 오류 알림, 별도 Preview DB는 활성화하지 않았습니다. 운영 검증 명령은 관리자 미설정 시 PENDING을 출력하므로 종료 코드만으로 완료를 판단하지 않습니다. 이는 초기 학습 게시판의 현재 운영 한계이며, 큰 트래픽을 전제로 한 운영 완료를 뜻하지 않습니다.
+
+후속 개발은 dev에서 새 버전 브랜치를 만들며 Java/Spring Boot/PostgreSQL, 그다음 Docker PostgreSQL/NestJS 연결 계획을 유지합니다.
