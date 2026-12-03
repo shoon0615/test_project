@@ -4,22 +4,22 @@
 
 ## 진행 상태
 
-| 단계  | 작업                               | 상태                               |
-| ----- | ---------------------------------- | ---------------------------------- |
-| v10.1 | Issues·PR 템플릿·Wiki 진입점       | 진행 중. Issue 쓰기 권한 확인 필요 |
-| v10.2 | GitHub Actions·운영 빌드·회귀 검사 | 예정                               |
-| v10.3 | Vercel + Supabase 배포             | 연결 인증 확인 필요                |
-| v10.4 | 로그인 제한·오류 확인·백업/복구    | 예정                               |
-| v10.5 | 문서 점검·태그·Release             | 예정                               |
+| 단계  | 작업                               | 상태                              |
+| ----- | ---------------------------------- | --------------------------------- |
+| v10.1 | Issues·PR 템플릿·Wiki 진입점       | 완료 · Issue #4                   |
+| v10.2 | GitHub Actions·운영 빌드·회귀 검사 | 진행 중 · Issue #5                |
+| v10.3 | Vercel + Supabase 배포             | 인증 확인 완료 · 프로젝트 확인 중 |
+| v10.4 | 로그인 제한·오류 확인·백업/복구    | 예정                              |
+| v10.5 | 문서 점검·태그·Release             | 예정                              |
 
 ## 등록할 작업과 완료 조건
 
 ### v10.1 · 협업·문서
 
 - [x] 게시판 작업/버그 Issue form과 PR 템플릿 준비
-- [ ] GitHub에 v10 단계별 Issue 등록
-- [ ] 기존 Wiki에 게시판 전용 안내 추가
-- [ ] README·notes에 진입점과 결과 기록
+- [x] GitHub에 v10 단계별 Issue 등록: [#4~#8](https://github.com/shoon0615/test_project/issues?q=is%3Aissue+v10)
+- [x] 기존 Wiki에 [게시판 전용 안내](https://github.com/shoon0615/test_project/wiki/Board-Overview) 추가
+- [x] README·notes에 진입점과 결과 기록
 
 ### v10.2 · CI
 

@@ -23,6 +23,10 @@
 
 ## 버전별 작업 기록
 
+### v10.2 · CI 구성과 외부 연결 확인
+
+GitHub CLI 인증 후 단계별 Issue #4~#8 등록과 Wiki 게시를 확인했습니다. Vercel도 재인증 후 팀 조회에 성공했습니다. `.github/workflows/board-ci.yml`에 타입·lint·Vitest·운영 빌드·HTTP·Playwright·임시 PostgreSQL 검사를 구성했습니다. 실제 실행 결과는 확인 후 기록합니다.
+
 ### v10.1 · 첫 배포 마무리 착수와 협업 문서
 
 사용자가 v10.1~v10.5 브리핑을 승인했습니다. [계획](01-plan/features/board-release.plan.md)과 [설계](02-design/features/board-release.design.md)에 첫 배포·자동 검사·운영/복구·Release 기준을 기록했습니다. [마무리 가이드](releases/v10-guide.md)가 현재 상태의 원본입니다.
