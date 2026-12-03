@@ -29,9 +29,11 @@
 
 운영 Playwright에서 회원 가입·글 작성/수정·새로고침 후 세션 유지·타인 글 변경 차단·로그아웃/재로그인·삭제를 확인했습니다. 무작위 검증 계정과 글만 생성하고 정리했습니다. 관리자 흐름은 운영 자격 증명의 로컬 설정을 기다리고 있습니다. 재실행 명령은 `npm run verify:deployment -- https://side-board.vercel.app`입니다.
 
-인증 반복 요청 제한을 PostgreSQL 원자적 upsert로 공동 집계합니다. 429/Retry-After, 장애 시 503, 개발 모드 메모리 저장을 테스트했습니다. 새 `RequestLimit` 테이블은 추가 migration이며 기존 데이터는 변경하지 않습니다. `GET /api/health`는 DB SELECT 1과 비밀 없는 오류 ID를 제공합니다. `db:prune`은 만료 제한 행도 정리합니다. 변경은 아직 운영에 적용하지 않았습니다.
+인증 반복 요청 제한을 PostgreSQL 원자적 upsert로 공동 집계합니다. 429/Retry-After, 장애 시 503, 개발 모드 메모리 저장을 테스트했습니다. 새 `RequestLimit` 테이블은 추가 migration이며 기존 데이터는 변경하지 않습니다. `GET /api/health`는 DB SELECT 1과 비밀 없는 오류 ID를 제공합니다. `db:prune`은 만료 제한 행도 정리합니다. 추가 migration을 운영 Supabase에 적용하고 앱 역할의 검증 행 생성·삭제로 권한을 확인했습니다. `c16ab96d`를 Production 배포했습니다.
 
-[운영·복구 안내](releases/operations-guide.md)에 상태 확인, 백업·격리 복원, 앱 롤백과 DB 복원의 차이를 기록했습니다. CI에는 임시 DB의 pg_dump→별도 DB 복원 검사를 추가했습니다. 운영 백업 예약과 외부 알림을 자동 설정했다는 뜻은 아닙니다. 로컬 타입·lint·Vitest 63개, 최소 권한 역할의 두 연결 동시 제한, 임시 DB 백업→별도 컨테이너 복원 검증이 통과했습니다. 동시 요청의 재시도 시간 계산과 PostgreSQL 초기화 준비 대기를 실제 실패 테스트로 확인해 수정했습니다. 전체 원격 CI와 최종 검토 결과는 확인 후 보완합니다.
+[운영·복구 안내](releases/operations-guide.md)에 상태 확인, 백업·격리 복원, 앱 롤백과 DB 복원의 차이를 기록했습니다. CI에는 임시 DB의 pg_dump→별도 DB 복원 검사를 추가했습니다. 운영 백업 예약과 외부 알림을 자동 설정했다는 뜻은 아닙니다. 로컬 타입·lint·Vitest 63개, 최소 권한 역할의 두 연결 동시 제한, 임시 DB 백업→별도 컨테이너 복원 검증이 통과했습니다. 동시 요청의 재시도 시간 계산과 PostgreSQL 초기화 준비 대기를 실제 실패 테스트로 확인해 수정했습니다. [전체 CI](https://github.com/shoon0615/test_project/actions/runs/47079813239)가 타입·lint·빌드와 Vitest 63·HTTP 4·Playwright 25·DB 13개(총 105개), 격리 복원을 모두 통과했습니다. 별도 코드 검토에서 Important/Critical은 없었습니다.
+
+운영 배포 `dpl_HeVCqh1vNggv4rpvfMD2XHX5wnyG`는 READY입니다. 일반 HTTP로 health 200/no-store, 회원·관리자 각각 10회 후 429/Retry-After를 확인했습니다. 배포 후 회원·게시글 브라우저 회귀도 재통과했고 임시 데이터를 정리했습니다. 해당 배포의 error/fatal 로그는 확인 시점에 없었습니다. 관리자 실로그인과 운영 브랜치 추적 확인이 남아 있어 최종 병합·Release는 하지 않았습니다. 운영 검증 스크립트의 PENDING/종료 코드 제한은 [중간 검토](03-analysis/board-release.analysis.md)에 기록했습니다.
 
 ### v10.3 · 배포 프로젝트와 CA 연결 준비
 

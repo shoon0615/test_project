@@ -9,7 +9,7 @@
 | v10.1 | Issues·PR 템플릿·Wiki 진입점       | 완료 · Issue #4                    |
 | v10.2 | GitHub Actions·운영 빌드·회귀 검사 | 완료 · Issue #5                    |
 | v10.3 | Vercel + Supabase 배포             | 배포·DB 조회 확인 · CRUD 검증 남음 |
-| v10.4 | 로그인 제한·오류 확인·백업/복구    | 예정                               |
+| v10.4 | 로그인 제한·오류 확인·백업/복구    | 기본 운영 기능 배포·검증 완료      |
 | v10.5 | 문서 점검·태그·Release             | 예정                               |
 
 ## 등록할 작업과 완료 조건
@@ -32,28 +32,30 @@
 
 ### v10.3 · 배포
 
-[배포 설정 안내](deploy-guide.md) · Vercel `side-board` 프로젝트를 만들고 저장소·root·Node 22·서울 지역을 설정했습니다. Production 변수 5개 등록과 실제 DB 조회를 확인했습니다. 운영 브랜치 자동 추적 설정과 회원/관리자 변경 흐름은 추가 확인이 필요합니다.
+[배포 설정 안내](deploy-guide.md) · Vercel `side-board` 프로젝트를 만들고 저장소·root·Node 22·서울 지역을 설정했습니다. Production 변수 5개 등록과 실제 DB 조회를 확인했습니다. 운영 회원·게시글 브라우저 검증은 통과했습니다. 운영 브랜치 자동 추적 설정과 관리자 변경 흐름은 추가 확인이 필요합니다.
 
-- [ ] root=`side/board`, 운영 브랜치=`feature/side-fo-ui` 명시
+- [x] root=`side/board` 명시
+- [ ] 자동 Production 추적 브랜치=`feature/side-fo-ui` 확인
 - [x] `BOARD_STORAGE=postgres`·운영 DB·TLS 연결 확인. 관리자 변수 등록 확인(실제 로그인은 미검증)
 - [x] Preview 자동 배포 중지, 운영 DB 변수는 Production에만 적용
-- [ ] 외부 HTTPS에서 회원·게시글 CRUD·관리자 숨김/복구 확인
+- [x] 실제 운영 브라우저에서 회원·게시글 CRUD·세션 유지·타인 변경 차단 확인
+- [ ] 운영 관리자 로그인·검색/페이징·숨김/복구 확인
 - [x] URL·배포 커밋·확인 결과 기록
 
-운영 URL: https://side-board.vercel.app · 배포 커밋 `f47825f0` · 배포 ID `dpl_8eSi7LC9xJKBDSfN2a2kqtw5vj5X` (`READY`). 일반 HTTP 요청으로 홈 200, 게시글 API 200(18개), 비로그인 관리자 API 401을 확인했습니다. 확인 직후 해당 배포의 error/fatal 로그는 조회되지 않았습니다. 회원/관리자 CRUD 전체 검증 완료를 뜻하지 않습니다.
+운영 URL: https://side-board.vercel.app · 현재 배포 커밋 `c16ab96d` · 배포 ID `dpl_HeVCqh1vNggv4rpvfMD2XHX5wnyG` (`READY`). 일반 HTTP 요청으로 홈 200, 게시글 API 200(18개), 비로그인 관리자 API 401을 확인했습니다. 확인 직후 해당 배포의 error/fatal 로그는 조회되지 않았습니다. 회원/관리자 CRUD 전체 검증 완료를 뜻하지 않습니다.
 
 ### v10.4 · 운영
 
-[운영·복구 안내](operations-guide.md). `feature/side-release-v10`에서 인증 제한·health·만료 정리·격리 복원 검사를 준비 중입니다. 아직 운영에 배포하지 않았습니다.
+[운영·복구 안내](operations-guide.md). `feature/side-release-v10`의 인증 제한·health·만료 정리를 운영에 배포했습니다. [CI](https://github.com/shoon0615/test_project/actions/runs/47079813239)에서 테스트 105개와 격리 복원이 통과했고 운영 health/429도 확인했습니다. 정기 백업 예약·외부 감시는 실제 활성화와 구분해 절차만 제공합니다.
 
-- [ ] 반복 로그인 요청 제한과 429 응답 검증
-- [ ] 비밀을 제외한 오류 로그·상태 확인과 운영 확인 절차
-- [ ] DB 정기 백업·격리 복원 확인·만료 세션 정리 절차
-- [ ] 앱 롤백과 DB 복원의 차이·순서·주의점 기록
+- [x] 반복 로그인 요청 제한과 429 응답 검증
+- [x] 비밀을 제외한 오류 로그·상태 확인과 운영 확인 절차
+- [x] DB 정기 백업·격리 복원 확인·만료 세션 정리 절차
+- [x] 앱 롤백과 DB 복원의 차이·순서·주의점 기록
 
 ### v10.5 · Release
 
-- [ ] 실행·테스트·배포·운영 문서 링크 점검
+- [x] 실행·테스트·배포·운영 문서 링크 점검
 - [ ] 실제 배포 결과·알려진 제한·후속 계획 정리
 - [ ] 배포 완료 커밋에 태그와 GitHub Release 작성
 

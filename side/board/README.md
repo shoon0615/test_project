@@ -1,8 +1,10 @@
 # 게시판
 
-누구나 글을 읽고 회원은 글을 작성·수정·삭제할 수 있는 사용자용(FO) 게시판과 개발용 관리자(BO) 목록입니다.
+누구나 글을 읽고 회원은 글을 작성·수정·삭제할 수 있는 사용자용(FO) 게시판과 관리자(BO) 목록입니다.
 
-**v10 마무리 진행 중** · [작업 범위와 완료 조건](docs/releases/v10-guide.md)을 기준으로 협업 문서 → CI → 첫 배포 → 운영·복구 → Release를 진행합니다. v10.1 협업 문서와 v10.2 [CI 자동 검사](docs/releases/ci-guide.md)를 완료했습니다. v10.3 [운영 배포](https://side-board.vercel.app)의 홈·DB 조회를 확인했습니다. 회원·게시글 운영 브라우저 검증을 통과했고, 관리자 검증과 v10.4 [운영·복구 준비](docs/releases/operations-guide.md)는 진행 중입니다. [배포 설정](docs/releases/deploy-guide.md). 기존 기능 기준은 v9.9.2이며 배포 완료와 구분합니다. [게시판 Wiki](https://github.com/shoon0615/test_project/wiki/Board-Overview)
+**v10 마무리 진행 중** · [운영 게시판](https://side-board.vercel.app) · [진행 상태](docs/releases/v10-guide.md) · [운영·복구 안내](docs/releases/operations-guide.md)
+
+협업 문서·CI·배포와 회원/게시글 브라우저 검증을 완료했습니다. 인증 제한·DB 상태 API도 운영에 반영했습니다. 관리자 전체 흐름과 자동 배포 브랜치 확인 후 최종 병합·Release를 진행합니다. 기존 학습 기능 기준은 v9.9.2입니다. [게시판 Wiki](https://github.com/shoon0615/test_project/wiki/Board-Overview)
 
 ## 목차
 
@@ -68,6 +70,7 @@ side/board/
 │   │   │       ├── (list)/               # /admin — 목록·로딩
 │   │   │       └── posts/[id]/            # /admin/posts/{id} — 운영 상세
 │   │   └── api/
+│   │       ├── health/route.ts            # 앱·운영 DB 상태 확인
 │   │       ├── posts/                    # /api/posts 및 /api/posts/{id}
 │   │       ├── auth/[action]/route.ts    # 회원 가입·로그인·로그아웃
 │   │       ├── admin/session/route.ts    # 관리자 로그인·로그아웃
@@ -80,7 +83,7 @@ side/board/
 │   ├── config/                           # 경로·메뉴 설정·환경 검증/서버 설정
 │   ├── domain/                           # 공유 업무 계약·정책·서버 저장소/세션
 │   │   ├── posts/                        # 게시글 계약·소유권·공개/운영 저장소
-│   │   ├── auth/                         # 회원 계약·회원/관리자 세션·DB 저장
+│   │   ├── auth/                         # 회원 계약·세션·DB 저장·공동 인증 요청 제한
 │   │   ├── import/server/                # 기존 파일 데이터 검증·DB 이관
 │   │   └── database.ts                   # 설정에 따른 저장 모드·공유 DB 연결 조합
 │   ├── generated/prisma/                 # 자동 생성된 Prisma Client
@@ -90,7 +93,7 @@ side/board/
 │       ├── admin-posts/                  # BO 목록·운영 폼·URL 조건·Query·서버 조회
 │       └── sample-posts/                 # 학습용 읽기 전용 목록·API
 ├── prisma/                               # schema·migration·DB 역할 권한 SQL
-├── scripts/                              # DB 점검·이관 CLI·격리 DB 검사
+├── scripts/                              # DB 점검·이관·운영 브라우저 검증·격리 DB/복원 검사
 ├── tests/
 │   ├── unit/                             # Vitest: 작은 업무 규칙
 │   ├── component/                        # Vitest + RTL + MSW: 화면 동작
