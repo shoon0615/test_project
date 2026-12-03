@@ -1,3 +1,4 @@
+import { postPageSize } from '@/domain/posts/model'
 import 'server-only'
 import type { Conditions, Result } from '../model'
 import { formatPostDate } from '@/domain/posts/format-date'
@@ -24,8 +25,7 @@ export async function listAdminPosts(conditions: Conditions): Promise<Result> {
   }
   const posts = (await listStoredPosts())
     .map((post) => {
-      const author =
-        'authorName' in post && typeof post.authorName === 'string' ? post.authorName.trim() : ''
+      const author = post.authorName?.trim() ?? ''
       return { ...post, author }
     })
     .filter(
@@ -42,9 +42,9 @@ export async function listAdminPosts(conditions: Conditions): Promise<Result> {
       (left[conditions.sort].localeCompare(right[conditions.sort], 'ko') ||
         left.id.localeCompare(right.id))
   )
-  const totalPages = Math.ceil(posts.length / 5)
+  const totalPages = Math.ceil(posts.length / postPageSize)
   const page = Math.max(1, Math.min(conditions.page, totalPages))
-  const rows = posts.slice((page - 1) * 5, page * 5).map((post) => ({
+  const rows = posts.slice((page - 1) * postPageSize, page * postPageSize).map((post) => ({
     id: post.id,
     title: post.title,
     author: post.author || '작성자 미지정',

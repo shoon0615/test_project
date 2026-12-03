@@ -24,3 +24,7 @@ next-env.d.ts
 
 # Local Supabase CA certificates
 .certs/
+
+# Vitest reports and artifacts
+.vitest/
+coverage/

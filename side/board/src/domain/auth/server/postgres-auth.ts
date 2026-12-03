@@ -3,6 +3,7 @@ import type { PrismaClient } from '@/generated/prisma/client'
 import { Prisma } from '@/generated/prisma/client'
 import type { Member } from '../model'
 
+/** 해시 생성·DB 기록·기존 데이터 이관이 같은 암호 파라미터를 사용해야 합니다. */
 export const passwordParameters = { N: 2 ** 15, r: 8, p: 3, keylen: 64, maxmem: 64 * 1024 * 1024 }
 type Account = Member & { username: string; salt: string; passwordHash: string }
 

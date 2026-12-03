@@ -6,13 +6,16 @@ import { usePathname } from 'next/navigation'
 import Drawer from '@mui/material/Drawer'
 import IconButton from '@mui/material/IconButton'
 import Button from '@mui/material/Button'
-import { Layers3, PanelLeft, X, FileText, ShieldCheck, LogOut } from 'lucide-react'
+import { Layers3, PanelLeft, X, ShieldCheck, LogOut } from 'lucide-react'
 import { paths } from '@/config/paths'
+import { adminNavigation } from '@/config/navigation'
+import { activeNavigation } from '@/common/lib/navigation'
+import { cn } from '@/common/lib/utils'
 
 /** 실제 존재하는 관리자 메뉴만 제공하는 반응형 셸입니다. 업무 화면은 children으로 조합합니다. */
 export function AdminShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false)
-  const pathname = usePathname()
+  const current = activeNavigation(usePathname(), adminNavigation)
   const navigation = (
     <nav aria-label="관리자 메뉴" className="flex h-full flex-col gap-8 p-5">
       <Link
@@ -25,15 +28,23 @@ export function AdminShell({ children }: { children: ReactNode }) {
       </Link>
       <div>
         <p className="mb-3 px-3 text-[11px] font-bold tracking-widest text-slate-400">MANAGEMENT</p>
-        <Link
-          href={paths.admin.root}
-          onClick={() => setOpen(false)}
-          aria-current={pathname === paths.admin.root ? 'page' : undefined}
-          className="flex items-center gap-3 rounded-xl bg-emerald-50 px-4 py-3.5 text-sm font-bold text-emerald-800"
-        >
-          <FileText aria-hidden="true" className="size-5" />
-          게시글 관리
-        </Link>
+        {adminNavigation.map(({ href, label, icon: Icon }) => (
+          <Link
+            key={href}
+            href={href}
+            onClick={() => setOpen(false)}
+            aria-current={current?.href === href ? 'page' : undefined}
+            className={cn(
+              'flex items-center gap-3 rounded-xl px-4 py-3.5 text-sm font-bold',
+              current?.href === href
+                ? 'bg-emerald-50 text-emerald-800'
+                : 'text-slate-600 hover:bg-slate-50'
+            )}
+          >
+            <Icon aria-hidden="true" className="size-5" />
+            {label}
+          </Link>
+        ))}
       </div>
       <div className="mt-auto rounded-xl bg-slate-50 p-4 text-xs leading-6 text-slate-500">
         <ShieldCheck className="mb-2 size-5 text-emerald-700" aria-hidden="true" />
@@ -62,7 +73,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
               </IconButton>
             </span>
             <p className="text-sm font-semibold">
-              게시글 관리{' '}
+              {current?.label ?? '관리자'}{' '}
               <span className="ml-2 hidden text-xs font-normal text-slate-400 sm:inline">
                 관리자 워크스페이스
               </span>

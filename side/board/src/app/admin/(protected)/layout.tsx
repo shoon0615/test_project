@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { paths } from '@/config/paths'
 import { redirect } from 'next/navigation'
 import { getAdminAccess } from '@/domain/auth/server/admin-session'
+import { AdminAccessBoundary } from '@/features/auth/components/admin-access-boundary'
 import { AdminProvider } from '../provider'
 import { AdminShell } from '../_components/admin-shell'
 
@@ -10,7 +11,9 @@ export default async function ProtectedAdminLayout({ children }: { children: Rea
   if ((await getAdminAccess()) !== 'allowed') redirect(paths.admin.login())
   return (
     <AdminProvider>
-      <AdminShell>{children}</AdminShell>
+      <AdminShell>
+        <AdminAccessBoundary>{children}</AdminAccessBoundary>
+      </AdminShell>
     </AdminProvider>
   )
 }

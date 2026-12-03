@@ -3,7 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import type { ModerationInput } from '@/domain/posts/model'
-import { submitModeration } from '../api/moderate-post'
+import { submitModeration } from '../api/posts'
 import { adminPostKeys } from '../queries'
 
 /** 운영 변경은 자동 재시도하지 않고 완료 후 모든 조건의 목록 캐시를 갱신합니다. */

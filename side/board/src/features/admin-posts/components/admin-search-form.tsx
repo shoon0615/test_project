@@ -4,10 +4,8 @@ import { Form } from '@/common/components/form/form'
 import { FormServerError } from '@/common/components/form/form-field'
 import { useSchemaForm } from '@/common/components/form/use-schema-form'
 import Button from '@mui/material/Button'
-import { FormSelectField } from '@/common/components/form/form-select-field'
 import { FormTextField } from '@/common/components/form/form-text-field'
-import { filterSchema, type Filters } from '../model'
-import { useAdminConditions } from '../hooks/use-admin-conditions'
+import { filterSchema, type Filters, type Conditions } from '../model'
 import { AdminConditionLink } from './admin-condition-link'
 import { loadConditions } from '../search-params'
 import { visibilityOptions } from '../visibility'
@@ -19,8 +17,13 @@ const authorOptions = [
 ] as const
 
 /** URL의 검색 조건을 폼에 반영하고 제출 시 첫 페이지로 이동합니다. */
-export function AdminSearchForm() {
-  const { conditions, refreshConditions } = useAdminConditions()
+export function AdminSearchForm({
+  conditions,
+  onSearch
+}: {
+  conditions: Conditions
+  onSearch: (conditions: Conditions) => Promise<void>
+}) {
   const form = useSchemaForm<Filters>(filterSchema, {
     values: { q: conditions.q, author: conditions.author, visibility: conditions.visibility }
   })
@@ -29,7 +32,7 @@ export function AdminSearchForm() {
     <Form
       form={form}
       role="search"
-      onSubmit={(filters) => refreshConditions({ ...conditions, ...filters, page: 1 })}
+      onSubmit={(filters) => onSearch({ ...conditions, ...filters, page: 1 })}
       className="my-5 flex flex-wrap items-center gap-2"
     >
       <FormTextField<Filters>
@@ -40,8 +43,8 @@ export function AdminSearchForm() {
         size="small"
         sx={{ flex: '1 1 12rem', minWidth: 0 }}
       />
-      <FormSelectField<Filters> name="author" label="작성자" size="small" options={authorOptions} />
-      <FormSelectField<Filters>
+      <FormTextField<Filters> name="author" label="작성자" size="small" options={authorOptions} />
+      <FormTextField<Filters>
         name="visibility"
         label="공개 상태"
         size="small"

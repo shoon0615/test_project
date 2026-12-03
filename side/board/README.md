@@ -233,11 +233,11 @@ DB 테스트에는 실제 Chromium → API → Prisma → PostgreSQL의 가입·
 
 ## 후속 계획
 
-| 버전 제안 | 범위                                  | 완료 기준                                                                    |
-| --------- | ------------------------------------- | ---------------------------------------------------------------------------- |
-| v9        | 실제 DB 및 회원·세션·운영 이력 영속화 | 마이그레이션·데이터 보존·동시 변경·실제 DB 통합 테스트                       |
-| v10       | 개발/운영 환경 분리와 외부 접속 배포  | HTTPS·비밀 관리·백업/복구·외부 사용자 핵심 흐름 검증                         |
-| v11       | 테스트 체계 정리                      | Vitest/RTL·MSW 도입 적합성 검토, Playwright 유지, 테스트 계층·실행 절차 정립 |
+| 버전 제안 | 범위                                  | 완료 기준                                                |
+| --------- | ------------------------------------- | -------------------------------------------------------- |
+| v9        | 실제 DB 및 회원·세션·운영 이력 영속화 | 마이그레이션·데이터 보존·동시 변경·실제 DB 통합 테스트   |
+| v10       | 개발/운영 환경 분리와 외부 접속 배포  | HTTPS·비밀 관리·백업/복구·외부 사용자 핵심 흐름 검증     |
+| v11       | 테스트 체계 정리                      | v9.7 테스트 계층 기반 CI·검사 대상 확대, Playwright 유지 |
 
 **추가 확정한 연결 학습 순서**: ① Prisma + Supabase의 PostgreSQL → ② Java + Spring Boot + PostgreSQL API 서버 → ③ Docker의 PostgreSQL + NestJS API 서버. 1단계가 성공해도 2·3단계는 후속 요구로 유지합니다. 1단계는 실제 Supabase 연결·이관을 검증했고 2·3단계는 미착수입니다. 현재 인증은 유지하고, 후속 API 연결 방식과 DB 공유 여부는 각 단계에서 설계합니다. 기존 배포·테스트 계획도 유지하며 후속 단계의 버전 번호와 세부 배치는 미정입니다. [상세 로드맵](docs/notes.md#후속-계획과-작업-기준)을 확인합니다.
 
@@ -254,3 +254,42 @@ DB 테스트에는 실제 Chromium → API → Prisma → PostgreSQL의 가입·
 블로그와 현재 구조를 비교해 지연 생성·Client 재사용은 유지하고, 연결/풀 대기10초·공유 주소 불일치 거부·회원 세션 최소 조회를 보완했습니다. [예제와 다른 이유와 검토 결과](docs/temp/prisma-review-guide.md)를 확인합니다. 환경변수나 생성 Client를 변경한 뒤에는 개발 서버를 재시작합니다.
 
 커밋 전 전체 검증에서 초기화 전 검색 클릭 가능 상태를 추가로 확인해, 관리자 검색 버튼을 폼 준비 후 활성화하도록 보완했습니다.
+
+### v9.7 · Jest 없이 Vitest·RTL·MSW
+
+작은 규칙은 Vitest, 관리자 화면은 RTL+MSW, 실제 브라우저·DB 연결은 기존 Playwright·PostgreSQL 통합 검사로 나눕니다. 새 단위 7개·컴포넌트 6개를 추가했습니다. 수동 재시도 중 진행 안내와 비활성 버튼은 실패 테스트부터 작성해 구현했습니다.
+
+```bash
+npm run test:fast       # 빠른 13개
+npm run test:watch      # 변경 감시
+npm run test:all        # 테스트 타입·lint·빠른 검사·빌드·HTTP·Playwright
+bash scripts/test-database.sh # 별도 Docker PostgreSQL 통합 검사
+```
+
+Jest는 추가하지 않았습니다. Node는 `^22.18.0 || ^24.0.0 || >=26.0.0`, TypeScript는 MSW 호환 조건에 맞춘 5.9.3입니다. [쉬운 설명과 TDD 예시](docs/temp/testing-guide.md) · [작업 기록](docs/notes.md#v97--jest-없이-빠른-테스트와-tdd).
+
+Spring Boot + PostgreSQL, 이후 Docker PostgreSQL + NestJS 연결 계획은 유지합니다.
+
+**v9.7 최종 검증** · 테스트 타입·lint·프로덕션 빌드, Vitest 13개, HTTP 3개, Playwright 24개, 격리 PostgreSQL/연결 12개가 통과했습니다. 사용자 DB는 변경하지 않았고 commit/push는 하지 않았습니다.
+
+### v9.8 · Suspense 조회와 가독성 정리
+
+관리자 목록은 `useSuspenseQuery`를 사용합니다. 데이터 없는 요청은 `Suspense`, 실패 화면은 `ErrorBoundary`, 재시도 복구는 `QueryErrorResetBoundary`가 담당합니다. 검색 폼은 실패해도 유지하고 401/403에는 로그인 안내를 보여 줍니다. 별도 `retrying` 상태는 제거했습니다.
+
+API를 기능별 파일에 모으고 전달용 hook/표 wrapper·중복 선택 필드·날짜 formatter를 정리해 src 파일을 8개 줄였습니다. JSON 요청·페이지 크기·암호 파라미터를 공유하며, 중요한 오류·인증·트랜잭션 경계에는 이유를 주석으로 남겼습니다.
+
+빠른 검사는 `npm run test:fast`로 20개(단위 8·컴포넌트 12)를 실행합니다. 전체 명령은 위 v9.7과 같으며, [조회 흐름과 학습 가이드](docs/temp/testing-guide.md) · [설계](docs/02-design/features/board-suspense.design.md) · [작업 기록](docs/notes.md#v98--suspense-전환과-전체-코드-가독성-정리)을 참고합니다.
+
+일반 오류는 같은 조건 재검색으로도 복구합니다. 인증 오류 경계는 URL 변경으로 풀지 않아 뒤로 가기로 다른 조건의 캐시가 다시 보이지 않도록 합니다.
+
+**v9.8 최종 검증** · 테스트 타입·lint·프로덕션 빌드, Vitest 20개, HTTP 3개, Playwright 24개가 통과했습니다. DB 관련 리팩토링 후 격리 Docker PostgreSQL/연결 12개도 통과했습니다. 독립 리뷰의 두 수정 사항을 반영한 재검토에서 추가 조치 항목은 없었습니다. 커버리지는 측정하지 않았고 commit/push는 하지 않았습니다.
+
+### v9.9 · 여러 메뉴에서 재사용하는 구조
+
+로딩·조회 오류·재시도는 공통 `QueryBoundary`로 묶고, 인증 오류는 보호 레이아웃의 `AdminAccessBoundary`에서 한 번 처리합니다. 보호 Provider에 인증 오류 정책도 한 번 주입하므로 조회·저장의 401/403 처리를 hook마다 복사하지 않습니다. 각 메뉴는 query와 데이터 UI를 작성하고 공통 경계를 조합합니다. 같은 조건 검색·인증 뒤 캐시 숨김은 유지합니다.
+
+메뉴 항목은 `config/navigation.ts`, 현재 메뉴 판정은 `common/lib/navigation.ts`로 분리했습니다. API의 크기·JSON·schema 검증은 `readValidatedJson`, 일반/관리자 쿠키의 프로토콜 판단은 `isSecureRequest`를 공유합니다. 폼·필드·표·HTTP는 기존 공통 모듈을 계속 사용합니다.
+
+[새 메뉴 연결 예시와 공통화 기준](docs/temp/reuse-guide.md) · [설계](docs/02-design/features/board-reuse.design.md) · [작업 기록](docs/notes.md#v99--여러-메뉴를-위한-모듈화와-재사용).
+
+**v9.9 최종 검증** · 테스트 타입·lint·빌드, Vitest 45개(단위24/컴포넌트21), HTTP3, Playwright25, 격리 PostgreSQL/연결12가 통과했습니다. 테스트 도우미의 Provider 정책 보존 수정 후 관련 11개도 재검증했습니다. 독립 리뷰의 운영 Mutation 인증 오류를 보완했고 재검토에서 제품 코드의 추가 조치 항목은 없었습니다. commit/push는 하지 않았습니다.

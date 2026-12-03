@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import Button from '@mui/material/Button'
 import { Form } from '@/common/components/form/form'
@@ -8,7 +8,6 @@ import { FormServerError } from '@/common/components/form/form-field'
 import { FormTextField } from '@/common/components/form/form-text-field'
 import { useSchemaForm } from '@/common/components/form/use-schema-form'
 import { HttpError } from '@/common/lib/http-client'
-import { paths } from '@/config/paths'
 import { moderationInputSchema, type ModerationInput, type StoredPost } from '@/domain/posts/model'
 import { useModeratePost } from '../hooks/use-moderate-post'
 import Alert from '@mui/material/Alert'
@@ -23,7 +22,6 @@ export function AdminModerationForm({
   const mutation = useModeratePost(post.id)
   const router = useRouter()
   const [refreshing, startRefresh] = useTransition()
-  const [saved, setSaved] = useState(false)
   const form = useSchemaForm<ModerationInput>(moderationInputSchema, {
     defaultValues: {
       visibility: post.visibility === 'public' ? 'hidden' : 'public',
@@ -31,7 +29,8 @@ export function AdminModerationForm({
       reason: ''
     }
   })
-  const busy = form.formState.isSubmitting || refreshing || saved
+  // 성공 후 revision이 바뀌어 폼이 다시 마운트될 때까지 중복 처리를 막습니다.
+  const busy = form.formState.isSubmitting || refreshing || mutation.isSuccess
   return (
     <section aria-label="게시글 운영" className="grid gap-5">
       <div className="flex items-center gap-2">
@@ -51,14 +50,7 @@ export function AdminModerationForm({
           ? '숨기면 작성자를 포함한 사용자가 목록·검색·상세에서 이 글을 볼 수 없습니다.'
           : '현재 사용자에게 표시되지 않습니다. 복구하면 목록과 상세에서 다시 공개됩니다.'}
       </Alert>
-      <Form
-        form={form}
-        onSubmit={async (values) => {
-          await mutation.mutateAsync(values)
-          setSaved(true)
-        }}
-        className="grid gap-3"
-      >
+      <Form form={form} onSubmit={(values) => mutation.mutateAsync(values)} className="grid gap-3">
         <FormTextField<ModerationInput>
           name="reason"
           label="처리 사유"
@@ -78,9 +70,6 @@ export function AdminModerationForm({
         >
           {busy ? '처리 중…' : post.visibility === 'public' ? '숨김' : '복구'}
         </Button>
-        {mutation.error instanceof HttpError && mutation.error.status === 401 && (
-          <a href={paths.admin.login()}>관리자 재로그인</a>
-        )}
         {mutation.error instanceof HttpError && [409, 503].includes(mutation.error.status) && (
           <Button
             type="button"

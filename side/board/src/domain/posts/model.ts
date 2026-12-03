@@ -1,5 +1,8 @@
 import { z } from 'zod'
 
+/** FO·BO와 JSON·PostgreSQL이 같은 페이지 크기를 사용합니다. */
+export const postPageSize = 5
+
 export const postInputSchema = z.object({
   title: z
     .string()

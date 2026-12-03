@@ -2,6 +2,7 @@ import 'server-only'
 import { randomUUID } from 'node:crypto'
 import { Prisma, type PrismaClient } from '@/generated/prisma/client'
 import {
+  postPageSize,
   postSchema,
   storedPostSchema,
   type PostInput,
@@ -72,19 +73,20 @@ export function createPostRepository(db: PrismaClient) {
             ? Prisma.sql`${author} COLLATE "ko-KR-x-icu"`
             : Prisma.sql`p."createdAt"`
       const direction = query.order === 'asc' ? Prisma.sql`ASC` : Prisma.sql`DESC`
+      // 총개수와 현재 페이지를 같은 스냅샷에서 읽어 동시 변경 중에도 페이징을 맞춥니다.
       return db.$transaction(
         async (tx) => {
           const [count] = await tx.$queryRaw<{ total: bigint }[]>(
             Prisma.sql`SELECT count(*) AS total FROM board."Post" p WHERE ${where}`
           )
           const total = Number(count.total)
-          const totalPages = Math.ceil(total / 5)
+          const totalPages = Math.ceil(total / postPageSize)
           const page = Math.max(
             1,
             Math.min(Number.isSafeInteger(query.page) ? query.page : 1, totalPages || 1)
           )
           const rows = await tx.$queryRaw<Prisma.PostGetPayload<object>[]>(
-            Prisma.sql`SELECT p.* FROM board."Post" p WHERE ${where} ORDER BY ${sort} ${direction}, p.id COLLATE "ko-KR-x-icu" ${direction} LIMIT 5 OFFSET ${(page - 1) * 5}`
+            Prisma.sql`SELECT p.* FROM board."Post" p WHERE ${where} ORDER BY ${sort} ${direction}, p.id COLLATE "ko-KR-x-icu" ${direction} LIMIT ${postPageSize} OFFSET ${(page - 1) * postPageSize}`
           )
           return {
             posts: rows.map(publicPost),
@@ -118,6 +120,7 @@ export function createPostRepository(db: PrismaClient) {
       )
     },
     async moderate(id: string, input: ModerationInput, actor: string) {
+      // revision 검사·상태 변경·운영 이력을 함께 커밋하거나 함께 되돌립니다.
       return db.$transaction(async (tx) => {
         const changed = await tx.post.updateMany({
           where: { id, revision: input.revision, visibility: { not: input.visibility } },

@@ -6,7 +6,7 @@ import { cookies } from 'next/headers'
 import type { Credentials, SignupInput, Member } from '@/domain/auth/model'
 import { getServerConfig } from '@/config/server'
 import { getDatabase, postgresEnabled } from '@/domain/database'
-import { createAuthRepository } from './postgres-auth'
+import { createAuthRepository, passwordParameters } from './postgres-auth'
 
 type Account = Member & { salt: string; passwordHash: string }
 type Session = { member: Member; expiresAt: number }
@@ -48,9 +48,9 @@ async function insertRecord(path: string, data: unknown) {
 }
 
 function hashPassword(password: string, salt: string): Promise<Buffer> {
-  const options = { N: 2 ** 15, r: 8, p: 3, maxmem: 64 * 1024 * 1024 }
+  const { keylen, ...options } = passwordParameters
   return new Promise((resolve, reject) => {
-    scrypt(password, salt, 64, options, (error, key) => {
+    scrypt(password, salt, keylen, options, (error, key) => {
       if (error) reject(error)
       else resolve(key)
     })

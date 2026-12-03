@@ -90,6 +90,14 @@ test('관리자 조회 실패 재시도와 인증 만료 시 캐시 내용 숨�
   await page.getByRole('button', { name: '검색', exact: true }).click()
   await expect(page.getByRole('main').getByRole('alert')).toContainText('관리자 인증을 다시 확인')
   await expect(page.getByRole('table')).toHaveCount(0)
+  await expect(page.getByRole('search')).toHaveCount(0)
+  // 인증 실패는 URL이 예전 캐시 조건으로 돌아가도 새 인증 전까지 화면을 다시 열지 않습니다.
+  await page.goBack()
+  await page.goBack()
+  await expect(page).toHaveURL(/\/admin$/)
+  await expect(page.getByRole('link', { name: '관리자 로그인', exact: true })).toBeVisible()
+  await expect(page.getByRole('search')).toHaveCount(0)
+  await expect(page.getByRole('table')).toHaveCount(0)
 })
 
 test('서버 오류 경계의 재조회와 스트리밍 로딩', async ({ page, testServer }) => {
@@ -246,4 +254,17 @@ test('관리자 검색은 클라이언트 준비 전 비활성화하고 준비 �
   await page.unroute('**/_next/static/**')
   await page.reload()
   await expect(page.getByRole('button', { name: '검색', exact: true })).toBeEnabled()
+})
+
+test('운영 저장 중 인증이 만료되면 공통 경계가 상세 내용과 폼을 숨긴다', async ({ page }) => {
+  await login(page)
+  await page.getByRole('link', { name: '검증 게시글 12', exact: true }).click()
+  await expect(page.getByRole('heading', { name: '게시글 상세', exact: true })).toBeVisible()
+  await page.context().clearCookies()
+  await page.getByLabel('처리 사유').fill('인증 만료 검사')
+  await page.getByRole('button', { name: '숨김', exact: true }).click()
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('관리자 인증을 다시 확인')
+  await expect(page.locator('#post-content')).toHaveCount(0)
+  await expect(page.getByLabel('처리 사유')).toHaveCount(0)
+  await expect(page.getByRole('link', { name: '관리자 로그인', exact: true })).toBeVisible()
 })

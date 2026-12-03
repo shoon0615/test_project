@@ -6,8 +6,7 @@ import { useSchemaForm } from '@/common/components/form/use-schema-form'
 import { Button } from '@/common/components/ui/button'
 import { DialogClose, DialogContent, DialogTitle } from '@/common/components/ui/dialog'
 import { postInputSchema, type Post, type PostInput } from '@/domain/posts/model'
-import { createPost } from '../api/create-post'
-import { updatePost } from '../api/update-post'
+import { createPost, updatePost } from '../api/posts'
 
 type PostFormProps = {
   post?: Post

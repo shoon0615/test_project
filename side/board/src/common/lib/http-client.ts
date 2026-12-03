@@ -11,6 +11,15 @@ export class HttpError extends Error {
   }
 }
 
+export function isAccessError(error: unknown): error is HttpError {
+  return error instanceof HttpError && [401, 403].includes(error.status)
+}
+
+/** JSON 쓰기 요청의 헤더와 직렬화를 통일합니다. 응답 검증은 requestJson이 담당합니다. */
+export function jsonBody(method: 'POST' | 'PUT' | 'PATCH', body: unknown): RequestInit {
+  return { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
+}
+
 export async function request(url: string, options?: RequestInit): Promise<Response> {
   let response: Response
   try {
