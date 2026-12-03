@@ -1,0 +1,139 @@
+{
+  "posts": [
+    {
+      "id": "87636b03-ae35-442d-857d-b021227f126d",
+      "title": "111",
+      "content": "111",
+      "createdAt": "2026-11-27T01:53:07.010Z"
+    },
+    {
+      "id": "30b6387f-1082-4798-bc48-83a69187fa9d",
+      "title": "123",
+      "content": "123",
+      "createdAt": "2026-11-27T02:32:08.444Z"
+    },
+    {
+      "id": "2057ea4f-e49d-44b6-a701-2f7211702111",
+      "title": "123",
+      "content": "123",
+      "createdAt": "2026-11-27T03:10:10.836Z"
+    },
+    {
+      "id": "8be5b1c8-bbf2-454e-8576-6f5d127b09bb",
+      "title": "222",
+      "content": "222",
+      "createdAt": "2026-11-27T03:10:18.738Z"
+    },
+    {
+      "id": "e8916ae3-42b9-40bf-8341-449b6e5a3988",
+      "title": "333",
+      "content": "333",
+      "createdAt": "2026-11-27T03:26:54.095Z"
+    },
+    {
+      "id": "18948cbd-e8d6-48af-8d39-cc4f1dbab79e",
+      "title": "444",
+      "content": "444",
+      "createdAt": "2026-11-27T03:26:58.532Z"
+    },
+    {
+      "id": "d3f33a71-f2a8-45f6-b718-aeac911bd451",
+      "title": "555",
+      "content": "555",
+      "createdAt": "2026-11-27T03:27:56.874Z"
+    },
+    {
+      "id": "39086af6-2e6b-412b-94f6-41c0df749309",
+      "title": "666",
+      "content": "666",
+      "createdAt": "2026-11-27T03:27:59.044Z"
+    },
+    {
+      "id": "aae05416-daaf-4a43-9bbf-143025871653",
+      "title": "777",
+      "content": "777",
+      "createdAt": "2026-11-27T03:28:03.200Z"
+    },
+    {
+      "id": "56e64c72-3f07-487e-b211-2c9711b119bd",
+      "title": "888",
+      "content": "888",
+      "createdAt": "2026-11-27T03:28:08.018Z"
+    },
+    {
+      "id": "1a7e41d5-9298-4cab-b72b-3077f459bbc7",
+      "title": "999",
+      "content": "999",
+      "createdAt": "2026-11-27T03:28:11.978Z"
+    },
+    {
+      "id": "a9b11b14-2171-482f-8610-6ba7bf6b255e",
+      "title": "101010",
+      "content": "101010",
+      "createdAt": "2026-11-27T09:46:14.467Z",
+      "authorId": "8a90aa9e-b42f-41d9-9492-0a6626fb829a",
+      "authorName": "test123"
+    },
+    {
+      "id": "f3ff8d4a-d0f0-4f71-8086-8ea9fdbaec8a",
+      "title": "111111",
+      "content": "111111",
+      "createdAt": "2026-11-28T05:45:31.792Z",
+      "visibility": "hidden",
+      "revision": 3,
+      "moderationHistory": [
+        {
+          "id": "166da72a-2119-4b63-8b93-e500889872f6",
+          "visibility": "hidden",
+          "actor": "admin",
+          "reason": "테스트_숨김",
+          "createdAt": "2026-12-02T01:12:01.038Z"
+        },
+        {
+          "id": "9582fa5b-ecd2-4afe-817e-4c467a0b5aa4",
+          "visibility": "public",
+          "actor": "admin",
+          "reason": "테스트_복구",
+          "createdAt": "2026-12-02T03:16:58.480Z"
+        },
+        {
+          "id": "1675c85c-c693-442e-ad38-450867d4865a",
+          "visibility": "hidden",
+          "actor": "admin",
+          "reason": "테스트_숨김2",
+          "createdAt": "2026-12-02T03:17:12.626Z"
+        }
+      ]
+    },
+    {
+      "id": "fb643ef4-86cb-4cb6-af05-410c8bcc33fa",
+      "title": "121212",
+      "content": "121212",
+      "createdAt": "2026-11-28T05:45:36.730Z"
+    },
+    {
+      "id": "63e67545-72ea-4328-8cdd-41210b67f28e",
+      "title": "131313",
+      "content": "131313",
+      "createdAt": "2026-12-01T06:13:55.748Z",
+      "authorId": "03b3ee97-c14b-44ee-b78e-3c9607d20586",
+      "authorName": "board777"
+    },
+    {
+      "id": "137da20e-8f99-4585-ad02-4b257739db7d",
+      "title": "141414",
+      "content": "141414",
+      "createdAt": "2026-12-02T09:05:51.103Z",
+      "authorId": "03b3ee97-c14b-44ee-b78e-3c9607d20586",
+      "authorName": "board777"
+    },
+    {
+      "id": "21a937ea-eab8-4015-a39c-56d592f4a902",
+      "title": "222222",
+      "content": "222222",
+      "createdAt": "2026-12-02T09:05:59.299Z",
+      "authorId": "03b3ee97-c14b-44ee-b78e-3c9607d20586",
+      "authorName": "board777"
+    }
+  ]
+}

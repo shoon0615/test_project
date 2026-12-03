@@ -1,5 +1,5 @@
 name: 게시판 작업
-description: side/board의 작업과 완료 조건을 정리합니다.
+description: board의 작업과 완료 조건을 정리합니다.
 title: "[Board] "
 body:
   - type: dropdown
