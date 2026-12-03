@@ -1,0 +1,36 @@
+name: 게시판 작업
+description: side/board의 작업과 완료 조건을 정리합니다.
+title: "[Board] "
+body:
+  - type: dropdown
+    id: stage
+    attributes:
+      label: 단계
+      options:
+        - v10.1 문서·협업
+        - v10.2 CI·빌드
+        - v10.3 배포
+        - v10.4 운영·복구
+        - v10.5 Release
+        - 기타
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: 목표
+      description: 누가 어떤 결과를 얻어야 하나요?
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 완료 조건
+      value: "- [ ] 기대하는 동작\n- [ ] 확인할 테스트·문서"
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: 범위와 참고 자료
+      description: 관련 파일·문서·Issue 링크를 적습니다. 비밀번호·토큰·DB 주소는 적지 않습니다.
