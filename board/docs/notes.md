@@ -23,6 +23,18 @@
 
 ## 버전별 작업 기록
 
+### v11 준비 · 다음 context 인수인계
+
+**프로젝트 경로 정리** · 사용자가 선택한 구조에 따라 기존 FO·BO Next.js 앱을 `board/ui`, 공통 문서를 `board/docs`로 옮기고 `board/api/spring-boot`, `board/api/nestjs`를 후속 API 자리로 준비합니다. CI 경로도 새 위치를 사용합니다. 기존 운영 배포는 여전히 main의 `side/board`를 사용하며 이번 변경에서 배포하지 않습니다.
+
+새 경로에서 타입 검사·lint와 빠른 테스트 63개를 통과했습니다. Webpack 빌드는 Next.js의 TypeScript `--showConfig` 결과 파싱 오류로 실패하여 완료로 판단하지 않습니다. 직접 실행한 TypeScript 설정 출력은 유효한 JSON이며, Next.js 내부 호출에서는 캡처된 표준 출력이 비어 있는 현상이 재현됐습니다. 추가 빌드·HTTP·브라우저 검증이 필요합니다.
+
+**이동 후 경로 점검** · 로컬 환경 설정의 URL 인코딩된 인증서 경로 두 곳을 새 `board/ui/.certs` 위치로 수정하고 실제 파일 존재를 확인했습니다. bkit의 기존 `docs` 경로는 `board/ui/docs` 심볼릭 링크로 `board/docs`에 연결했습니다. 실행 가이드·환경 예제와 상대 링크를 갱신했으며 TLS 단위 테스트 7개를 통과했습니다. 실제 DB 읽기 연결은 실행 환경의 DNS 오류(EAI_AGAIN), 개발 서버 시작은 포트 바인딩 제한(EPERM)으로 검증하지 못했습니다. 기존 서버 재시작과 실제 DB 연결 확인이 남습니다.
+
+v10 운영 배포·Release를 마쳤고 다음 주제는 Java + Spring Boot + 별도 개발 PostgreSQL API 연결입니다. 사용자가 새 브랜치 이름을 side-fo-api로 지정했으며 전체 경로는 `feature/side-fo-api`로 기록합니다. 최신 dev에서 시작해 v11.x를 같은 브랜치의 커밋으로 진행합니다. 현재는 대화·상태 기록만 했고 새 브랜치 생성과 구현은 시작하지 않았습니다. v12 Docker PostgreSQL + NestJS 계획도 유지합니다. [다음 context 인수인계](handoff.md)에 현재 기준점·검증 결과·보존할 변경과 첫 작업 순서를 정리했습니다.
+
+**추가 작업 기준** · 기존 형식을 참고해 README와 notes에 버전별 작업과 검증을 기록하고 GitHub Issues·Wiki도 작업과 병행합니다. 당분간 Spring Boot와 NestJS API의 게시판 연결이 목표이며 커밋 시 dev·main 병합이나 배포는 하지 않습니다. 아래 과거 로드맵의 v11 테스트 체계는 당시 제안이며 현재 v11은 Spring Boot 연결입니다. 테스트는 각 변경에 동반합니다.
+
 ### v10.5 · main 운영 / dev 개발 흐름 정리
 
 사용자가 main=운영, dev=개발 통합을 확정했습니다. dev는 Create a merge commit으로 상세 이력을 보존하고, main은 Squash and merge로 배포 단위 한 커밋을 남깁니다. main의 운영 커밋은 dev로 다시 병합해 다음 배포 기준점을 맞춥니다. [브랜치와 CI 안내](releases/ci-guide.md)에 이유와 절차를 기록했습니다.
@@ -574,7 +586,7 @@ FO는 서버 렌더링과 기본 GET 검색을 유지하므로 Query 캐시를 �
 
 ### 2026-11-27 · 버전 2 · TypeScript 적용
 
-**요약** · 화면과 서버 코드를 TypeScript로 바꿨다. 두 곳에서 [게시글 타입](../src/domain/posts/model.ts)을 공유한다.
+**요약** · 화면과 서버 코드를 TypeScript로 바꿨다. 두 곳에서 [게시글 타입](../ui/src/domain/posts/model.ts)을 공유한다.
 
 **자세히** · 제목·본문과 서버가 붙이는 ID·작성일을 타입으로 표현했다. npm으로 컴파일러를 설치하고 빌드와 실행을 한 명령으로 묶었다.
 
@@ -658,7 +670,7 @@ JSON 응답
 
 - **화면 상태 표현** · `'loading' \| 'success' \| 'error'`처럼 리터럴 유니언으로 가능한 상태를 정하고, 상태에 따라 로딩·결과·오류 메시지를 표시합니다.
 - **외부 데이터 검사** · API에서 받은 값은 `unknown`으로 다루고 `typeof`나 `in`으로 확인합니다. 타입을 붙이는 것만으로는 도착한 JSON의 형태가 검증되지 않습니다.
-- **타입 공유** · 여러 파일에서 쓰는 타입은 한곳에 두고 `import type`으로 가져옵니다. 이 게시판에서는 화면과 서버가 [model.ts](../src/domain/posts/model.ts)의 타입을 공유합니다.
+- **타입 공유** · 여러 파일에서 쓰는 타입은 한곳에 두고 `import type`으로 가져옵니다. 이 게시판에서는 화면과 서버가 [model.ts](../ui/src/domain/posts/model.ts)의 타입을 공유합니다.
 
 **실습** · `src/domain/posts/model.ts`에 `const example: PostInput = { title: 123, content: '본문' }`을 추가해 `npm run typecheck`를 실행하세요. 제목을 문자열로 바꿔 통과하는지 확인하고 실습 줄을 지웁니다. [HEROPY · 한눈에 보는 타입스크립트](https://www.heropy.dev/p/WhqSC8)
 
@@ -668,10 +680,10 @@ JSON 응답
 
 | v2에서 추가한 파일                        | 역할                                                         |
 | ----------------------------------------- | ------------------------------------------------------------ |
-| [package.json](../package.json)           | 필요한 패키지와 `start`, `build`, `test` 명령 정의           |
-| [package-lock.json](../package-lock.json) | `npm ci`가 재현할 설치 버전 기록                             |
-| [tsconfig.json](../tsconfig.json)         | 검사 규칙과 소스·출력 위치 지정                              |
-| [.gitignore](../.gitignore)               | 설치 폴더 `node_modules/`와 빌드 결과 `dist/`를 Git에서 제외 |
+| [package.json](../ui/package.json)           | 필요한 패키지와 `start`, `build`, `test` 명령 정의           |
+| [package-lock.json](../ui/package-lock.json) | `npm ci`가 재현할 설치 버전 기록                             |
+| [tsconfig.json](../ui/tsconfig.json)         | 검사 규칙과 소스·출력 위치 지정                              |
+| [.gitignore](../ui/.gitignore)               | 설치 폴더 `node_modules/`와 빌드 결과 `dist/`를 Git에서 제외 |
 
 **학습 순서** · `npm ci`로 설치 → `npm run build`로 변환 → `dist/server.js`를 Node.js가 실행하는 흐름 확인.
 
@@ -745,7 +757,7 @@ function PostDetail() {
 
 **왜 CRA 대신 Vite인가요?** React 팀은 2025년 2월 새 프로젝트에서 Create React App(CRA) 사용을 권장하지 않는다고 발표했습니다. CRA는 예전 프로젝트를 읽을 때 참고하고, 이번에는 React 팀이 전환 대상으로 안내한 빌드 도구 중 Vite를 사용합니다. [React 팀의 CRA 공식 안내](https://react.dev/blog/2025/02/14/sunsetting-create-react-app)
 
-**실습** · 글을 하나 저장하고 개발자 도구의 **Network** 탭에서 `POST /api/posts`를 확인합니다. 그다음 현재 [post-form.tsx](../src/features/posts/components/post-form.tsx)에서 입력을 관리하는 `useForm`·`register`와 저장에 성공했을 때 부모에게 알리는 `onSave`를 찾아보세요. v3의 입력 상태 관리는 이후 React Hook Form으로 전환했습니다.
+**실습** · 글을 하나 저장하고 개발자 도구의 **Network** 탭에서 `POST /api/posts`를 확인합니다. 그다음 현재 [post-form.tsx](../ui/src/features/posts/components/post-form.tsx)에서 입력을 관리하는 `useForm`·`register`와 저장에 성공했을 때 부모에게 알리는 `onSave`를 찾아보세요. v3의 입력 상태 관리는 이후 React Hook Form으로 전환했습니다.
 
 ### Next.js
 
@@ -759,11 +771,11 @@ function PostDetail() {
 
 | 파일                                                            | 이 게시판에서 하는 일                                                   |
 | --------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| [layout.tsx](../src/app/layout.tsx)                             | 모든 페이지에 공통으로 적용할 HTML 틀과 CSS를 설정합니다.               |
-| [page.tsx](../src/app/%28board%29/page.tsx)                     | `/`에서 글 목록을 보여줍니다.                                           |
-| [posts/[id]/page.tsx](../src/app/posts/%5Bid%5D/page.tsx)       | `/posts/{id}`의 ID를 `params`에서 꺼내 상세 글을 보여줍니다.            |
-| [api/posts/route.ts](../src/app/api/posts/route.ts)             | `GET`으로 목록을 반환하고, `POST`로 글을 작성합니다.                    |
-| [post-form.tsx](../src/features/posts/components/post-form.tsx) | `'use client'`로 표시한 폼입니다. 입력 상태와 저장 이벤트를 처리합니다. |
+| [layout.tsx](../ui/src/app/layout.tsx)                             | 모든 페이지에 공통으로 적용할 HTML 틀과 CSS를 설정합니다.               |
+| [page.tsx](../ui/src/app/%28board%29/page.tsx)                     | `/`에서 글 목록을 보여줍니다.                                           |
+| [posts/[id]/page.tsx](../ui/src/app/posts/%5Bid%5D/page.tsx)       | `/posts/{id}`의 ID를 `params`에서 꺼내 상세 글을 보여줍니다.            |
+| [api/posts/route.ts](../ui/src/app/api/posts/route.ts)             | `GET`으로 목록을 반환하고, `POST`로 글을 작성합니다.                    |
+| [post-form.tsx](../ui/src/features/posts/components/post-form.tsx) | `'use client'`로 표시한 폼입니다. 입력 상태와 저장 이벤트를 처리합니다. |
 
 **서버와 클라이언트 컴포넌트** · 목록과 상세 페이지는 서버에서 글을 읽습니다. 입력 상태나 버튼 클릭은 클라이언트 컴포넌트가 브라우저에서 처리합니다. 상세 페이지처럼 없는 글을 만났을 때는 `notFound()`로 404 화면을 표시합니다. [Next.js · 서버와 클라이언트 컴포넌트](https://nextjs.org/docs/app/getting-started/server-and-client-components)
 

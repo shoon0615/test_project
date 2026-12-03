@@ -27,7 +27,7 @@ Prisma Client를 요청마다 새로 만들면 각각의 연결 풀이 생길 �
 
 ## 3. database.ts는 이렇게 읽으면 됩니다
 
-[실제 파일](../../src/common/server/database.ts)은 다음 두 함수를 제공합니다.
+[실제 파일](../../ui/src/common/server/database.ts)은 다음 두 함수를 제공합니다.
 
 ```text
 createDatabase(주소)
@@ -42,7 +42,7 @@ sharedDatabase(주소)
   → 앱의 일반 요청마다 disconnect하지 않음
 ```
 
-앱에서는 [domain/database.ts](../../src/domain/database.ts)가 검증된 주소를 가져와 sharedDatabase를 호출합니다. common의 연결 도구는 회원·게시글 업무 규칙이나 환경변수 파일을 직접 알 필요가 없습니다.
+앱에서는 [domain/database.ts](../../ui/src/domain/database.ts)가 검증된 주소를 가져와 sharedDatabase를 호출합니다. common의 연결 도구는 회원·게시글 업무 규칙이나 환경변수 파일을 직접 알 필요가 없습니다.
 
 ### 왜 prisma 상수를 바로 export하지 않았나요?
 
@@ -62,7 +62,7 @@ sharedDatabase(주소)
 
 ### DATABASE_URL 뒤의 !는 무엇인가요?
 
-TypeScript에게 값이 없지 않다고 개발자가 보장하는 표현입니다. 실제 환경변수를 검사하거나 값을 채워 주지는 않습니다. 현재 프로젝트는 [환경 스키마](../../src/config/env-schema.ts)와 getDatabase로 설정을 확인한 뒤 주소를 전달합니다.
+TypeScript에게 값이 없지 않다고 개발자가 보장하는 표현입니다. 실제 환경변수를 검사하거나 값을 채워 주지는 않습니다. 현재 프로젝트는 [환경 스키마](../../ui/src/config/env-schema.ts)와 getDatabase로 설정을 확인한 뒤 주소를 전달합니다.
 
 ## 4. 실제로 개선한 부분
 
@@ -92,7 +92,7 @@ max:3은 각 풀의 최대 연결 수입니다. 서버 인스턴스가 늘어나
 
 ### 4-3. 회원 세션에서는 필요한 회원 정보만 조회
 
-기존 [postgres-auth.ts](../../src/domain/auth/server/postgres-auth.ts)는 세션의 회원 관계를 통째로 가져왔습니다. 로그인 상태 확인에는 비밀번호 해시·salt가 필요하지 않습니다.
+기존 [postgres-auth.ts](../../ui/src/domain/auth/server/postgres-auth.ts)는 세션의 회원 관계를 통째로 가져왔습니다. 로그인 상태 확인에는 비밀번호 해시·salt가 필요하지 않습니다.
 
 ```ts
 select: {

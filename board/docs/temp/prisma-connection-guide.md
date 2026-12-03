@@ -132,7 +132,7 @@ DIRECT_URL="postgresql://MIGRATION_USER:ENCODED_PASSWORD@SESSION_HOST:5432/postg
 비밀번호 특수문자는 URL 인코딩합니다. 이번에는 인증서 체인 오류도 발생해 Supabase에서 받은 CA 인증서를 `.certs/prod-ca-2021.crt`에 두고 **두 URL에** 다음 항목을 추가했습니다.
 
 ```text
-&sslrootcert=/절대경로/side/board/.certs/prod-ca-2021.crt
+&sslrootcert=/절대경로/board/ui/.certs/prod-ca-2021.crt
 ```
 
 `verify-full`로 서버 인증을 유지했습니다. 환경변수·인증서·백업은 Git에서 제외합니다. 현재 Prisma CLI와 이관 CLI의 값 선택 순서는 **이미 설정된 프로세스 환경 변수 → `.env.local` → `.env`**입니다.
@@ -154,7 +154,7 @@ DIRECT_URL="postgresql://MIGRATION_USER:ENCODED_PASSWORD@SESSION_HOST:5432/postg
 ## 5. 이미 구성된 이 프로젝트를 받아 실행한다면
 
 ```bash
-cd side/board
+cd board/ui
 npm ci
 # .env.example을 참고해 로컬 .env.local과 필요한 CA를 준비합니다.
 npm run db:validate
@@ -214,13 +214,13 @@ Supabase CA로 TLS 서버 인증을 확인했고, 앱 계정은 업무 데이터
 
 ## 8. 코드는 이 순서로 읽어 보세요
 
-1. [환경변수 예시](../../.env.example): 저장 방식과 주소의 역할.
-2. [저장소 선택](../../src/domain/database.ts): postgresEnabled와 getDatabase.
-3. [게시글 저장 분기](../../src/domain/posts/server/repository.ts): JSON/DB 중 선택.
-4. [Prisma 연결 생성](../../src/common/server/database.ts): PrismaPg와 PrismaClient.
-5. [실제 DB 저장소](../../src/domain/posts/server/postgres-repository.ts): 조회·쓰기 구현.
-6. [모델 설계도](../../prisma/schema.prisma)와 [CLI 설정](../../prisma.config.ts): 표와 migration 구성.
-7. [이관 CLI](../../scripts/database.ts): 확인·백업·적용 절차.
+1. [환경변수 예시](../../ui/.env.example): 저장 방식과 주소의 역할.
+2. [저장소 선택](../../ui/src/domain/database.ts): postgresEnabled와 getDatabase.
+3. [게시글 저장 분기](../../ui/src/domain/posts/server/repository.ts): JSON/DB 중 선택.
+4. [Prisma 연결 생성](../../ui/src/common/server/database.ts): PrismaPg와 PrismaClient.
+5. [실제 DB 저장소](../../ui/src/domain/posts/server/postgres-repository.ts): 조회·쓰기 구현.
+6. [모델 설계도](../../ui/prisma/schema.prisma)와 [CLI 설정](../../ui/prisma.config.ts): 표와 migration 구성.
+7. [이관 CLI](../../ui/scripts/database.ts): 확인·백업·적용 절차.
 
 다음 학습은 **Java + Spring Boot + PostgreSQL API 연결**, 이후 **Docker PostgreSQL + NestJS API 연결**입니다. Prisma 연결이 성공했다고 이 두 단계가 완료된 것은 아닙니다.
 

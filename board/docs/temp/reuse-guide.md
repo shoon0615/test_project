@@ -46,7 +46,7 @@ v9.9 · 2026-12-03. **업무가 바뀌어도 같은 동작은 common에, 메뉴�
 
 `MemberResults`에서는 `useSuspenseQuery`로 조회한 뒤 `throwQueryError(query)`를 호출하고 데이터를 표시합니다. 캐시가 있는 재조회 오류는 Suspense가 자동으로 던지지 않기 때문에 이 정책을 공유합니다. 로딩과 일반 오류 화면은 다시 만들지 않습니다. [TanStack 공식 설명](https://tanstack.com/query/latest/docs/framework/react/guides/suspense)
 
-검색 조건이 바뀌면 `resetKeys`가 오류 경계를 복구합니다. **같은 조건으로 다시 검색**하는 화면은 요청을 시작한 뒤 선택적인 ref의 `reset()`을 호출합니다. 실제 사용 예시는 [admin-list.tsx](../../src/features/admin-posts/components/admin-list.tsx)에 있습니다. 메뉴에는 경계 라이브러리 내부 state를 노출하지 않습니다.
+검색 조건이 바뀌면 `resetKeys`가 오류 경계를 복구합니다. **같은 조건으로 다시 검색**하는 화면은 요청을 시작한 뒤 선택적인 ref의 `reset()`을 호출합니다. 실제 사용 예시는 [admin-list.tsx](../../ui/src/features/admin-posts/components/admin-list.tsx)에 있습니다. 메뉴에는 경계 라이브러리 내부 state를 노출하지 않습니다.
 
 메뉴 화면·API·권한을 구현한 뒤 `config/navigation.ts`에 경로·이름·아이콘을 등록합니다. 셸은 이를 이용해 링크와 제목을 표시하며, 상세 화면이나 하위 메뉴에서는 가장 구체적인 경로를 선택합니다. `/members`와 `/membership`은 서로 다른 경로로 판정합니다.
 
@@ -70,4 +70,4 @@ if (!input.ok) return noStoreJson({ error: input.error }, input.status)
 - 폼은 기존 Form·Field, 표는 DataTable을 그대로 재사용합니다. 공통 모듈을 다시 감싸는 wrapper를 추가하지 않았습니다.
 - 삭제·로그아웃의 로컬 요청 상태는 Query 상태와 중복되지 않습니다. 이를 통합하기 위해 FO에 전역 QueryProvider를 새로 넣지 않았습니다.
 
-검사는 가상의 두 메뉴 fixture로 재사용과 격리를 확인하며, 제품에는 실제 메뉴만 표시합니다. 구현은 [QueryBoundary](../../src/common/components/feedback/query-boundary.tsx), [메뉴 테스트](../../tests/unit/navigation.test.ts), [공통 경계 테스트](../../tests/component/query-boundary.test.tsx)에서 볼 수 있습니다.
+검사는 가상의 두 메뉴 fixture로 재사용과 격리를 확인하며, 제품에는 실제 메뉴만 표시합니다. 구현은 [QueryBoundary](../../ui/src/common/components/feedback/query-boundary.tsx), [메뉴 테스트](../../ui/tests/unit/navigation.test.ts), [공통 경계 테스트](../../ui/tests/component/query-boundary.test.tsx)에서 볼 수 있습니다.

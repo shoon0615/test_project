@@ -1,6 +1,6 @@
 # v10.2 · 자동 검사(CI)
 
-CI는 새 컴퓨터에서도 같은 코드가 실행되는지 확인하는 자동 검사입니다. 설정은 [board-ci.yml](../../../../.github/workflows/board-ci.yml)에 있습니다.
+CI는 새 컴퓨터에서도 같은 코드가 실행되는지 확인하는 자동 검사입니다. 설정은 [board-ci.yml](../../../.github/workflows/board-ci.yml)에 있습니다.
 
 ## 언제 실행되나요?
 

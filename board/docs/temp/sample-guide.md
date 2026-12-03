@@ -5,7 +5,7 @@
 ## 먼저 실행하기
 
 ```bash
-cd side/board
+cd board/ui
 npm ci                 # 처음 받은 환경에서만 실행
 npm run test:sample
 ```
@@ -16,10 +16,10 @@ npm run test:sample
 
 | 순서 | 파일                                                                         | 핵심                                                          |
 | ---- | ---------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| 1    | [샘플 화면](../../src/features/sample-posts/components/sample-post-list.tsx) | 조회한 제목 표시, 빈 결과 안내, 공통 로딩·오류·재시도         |
-| 2    | [샘플 API](../../src/features/sample-posts/api/posts.ts)                     | GET 요청 후 기존 게시글 schema로 응답 검사                    |
-| 3    | [단위 테스트](../../tests/unit/post-input.sample.test.ts)                    | 함수에 입력을 주고 결과 확인                                  |
-| 4    | [화면 테스트](../../tests/component/post-list.sample.test.tsx)               | 가짜 HTTP 응답 준비 → 화면 실행 → 사용자에게 보이는 결과 확인 |
+| 1    | [샘플 화면](../../ui/src/features/sample-posts/components/sample-post-list.tsx) | 조회한 제목 표시, 빈 결과 안내, 공통 로딩·오류·재시도         |
+| 2    | [샘플 API](../../ui/src/features/sample-posts/api/posts.ts)                     | GET 요청 후 기존 게시글 schema로 응답 검사                    |
+| 3    | [단위 테스트](../../ui/tests/unit/post-input.sample.test.ts)                    | 함수에 입력을 주고 결과 확인                                  |
+| 4    | [화면 테스트](../../ui/tests/component/post-list.sample.test.tsx)               | 가짜 HTTP 응답 준비 → 화면 실행 → 사용자에게 보이는 결과 확인 |
 
 ```text
 SamplePostList → useSuspenseQuery → fetchSamplePosts → requestJson
@@ -41,8 +41,8 @@ SamplePostList → useSuspenseQuery → fetchSamplePosts → requestJson
 
 ## 실제 기능을 만들 때
 
-샘플 목록은 상위 `QueryProvider`가 필요합니다. 테스트의 `renderSample()`이 공급자를 연결하는 최소 예시이며, 실제 관리자는 이미 [AdminProvider](../../src/app/admin/provider.tsx)가 이를 공급합니다. 관리자 인증 처리는 기존 보호 레이아웃을 따릅니다.
+샘플 목록은 상위 `QueryProvider`가 필요합니다. 테스트의 `renderSample()`이 공급자를 연결하는 최소 예시이며, 실제 관리자는 이미 [AdminProvider](../../ui/src/app/admin/provider.tsx)가 이를 공급합니다. 관리자 인증 처리는 기존 보호 레이아웃을 따릅니다.
 
-샘플의 API 주소는 기존 공개 API이며, 브라우저에서 연결하면 실제 데이터를 읽습니다. 서버 흐름은 [공개 API](../../src/app/api/posts/route.ts) → [저장소](../../src/domain/posts/server/repository.ts) 순서로 이어서 읽으세요. **MSW 테스트는 서버 권한·SQL·DB 제약을 검사하지 않습니다.**
+샘플의 API 주소는 기존 공개 API이며, 브라우저에서 연결하면 실제 데이터를 읽습니다. 서버 흐름은 [공개 API](../../ui/src/app/api/posts/route.ts) → [저장소](../../ui/src/domain/posts/server/repository.ts) 순서로 이어서 읽으세요. **MSW 테스트는 서버 권한·SQL·DB 제약을 검사하지 않습니다.**
 
 복사해서 새 기능을 만들 때는 기능명·API 주소·응답 schema·queryKey를 함께 바꿉니다. 검색·수정·페이지네이션은 실제 요구가 생기면 추가합니다. [공통 코드 재사용 가이드](reuse-guide.md) · [테스트 도구 설명](testing-guide.md)

@@ -6,6 +6,8 @@
 
 협업 문서·CI·배포와 회원/게시글 브라우저 검증을 완료했습니다. 인증 제한·DB 상태 API도 운영에 반영했습니다. 관리자 전체 흐름도 운영에서 확인했습니다. main은 운영(squash merge), dev는 개발 통합(merge commit)으로 사용합니다. [v10 Release](https://github.com/shoon0615/test_project/releases/tag/board-v10.0.0)에서 출시 커밋과 검증 결과를 확인합니다. 기존 학습 기능 기준은 v9.9.2입니다. [게시판 Wiki](https://github.com/shoon0615/test_project/wiki/Board-Overview)
 
+다음 단계는 **v11 · Spring Boot API 연결**, 이후는 **v12 · Docker PostgreSQL + NestJS API 연결**입니다. v11 작업 브랜치는 `feature/side-fo-api`를 사용할 예정이며 아직 구현에 착수하지 않았습니다. 버전별 작업은 README·notes와 GitHub Issues·Wiki에 병행 기록합니다. 당분간 목표는 API 연결 검증이며 커밋 시 dev·main 병합이나 배포는 진행하지 않습니다. [다음 context 인수인계](docs/handoff.md)에서 확정 사항과 시작 순서를 확인합니다.
+
 ## 목차
 
 - [처음 온 개발자용 샘플](#처음-온-개발자용-샘플)
@@ -19,7 +21,7 @@
 **v9.9.1** · [샘플 가이드](docs/temp/sample-guide.md)의 화면 → API → 테스트 순서로 읽어 보세요. 읽기 전용 목록 파일 2개와 테스트 파일 2개로 기존 구조를 보여 줍니다.
 
 ```bash
-cd side/board
+cd board/ui
 npm run test:sample   # 단위 2개 + 화면 3개, DB·환경 변수 불필요
 ```
 
@@ -55,10 +57,12 @@ Supabase는 PostgreSQL 호스팅에 사용하며, 회원·관리자 인증은 Ne
 
 ### 폴더 구조
 
+프로젝트 루트는 `board/`입니다. 기존 FO·BO Next.js 앱은 `ui/`, 공통 문서는 `docs/`에 있으며, `api/spring-boot/`와 `api/nestjs/`는 이후 API 연결을 위한 자리입니다. 아래는 `ui/`의 상세 구조입니다.
+
 주요 경로만 발췌했습니다. `src/generated/prisma`는 `npm ci`의 postinstall 또는 `npm run db:generate`로 생성되며 Git에서 제외됩니다.
 
 ```text
-side/board/
+board/ui/
 ├── src/
 │   ├── app/                              # URL·HTTP 진입점과 화면 조합
 │   │   ├── (board)/                      # / — 목록·로딩·화면 조합
@@ -98,7 +102,6 @@ side/board/
 │   ├── unit/                             # Vitest: 작은 업무 규칙
 │   ├── component/                        # Vitest + RTL + MSW: 화면 동작
 │   └── support/                          # MSW·DOM·캐시의 테스트 준비/정리
-├── docs/                                 # notes·학습 가이드·계획·설계·검토 기록
 ├── db.json                               # JSON 모드의 게시글 저장 파일
 ├── .env.example                          # 로컬 환경 변수 설정 예시
 ├── prisma.config.ts                      # Prisma CLI 환경·migration 연결 설정
@@ -183,7 +186,7 @@ npm run test:browser
 위 지원 Node.js 범위에서 저장소 루트를 기준으로 실행합니다. `npm run dev`는 concurrently로 json-server와 Next.js를 함께 실행합니다. PostgreSQL 모드에서도 개발 명령은 json-server를 띄우지만, 앱의 게시글·회원·세션 저장은 PostgreSQL을 사용합니다.
 
 ```bash
-cd side/board
+cd board/ui
 npm ci
 npm run dev
 ```
@@ -297,11 +300,11 @@ DB 테스트에는 실제 Chromium → API → Prisma → PostgreSQL의 가입·
 | -------------- | ------------------------------------- | ----------------------------------------------------------- |
 | v9 (완료 이력) | 실제 DB 및 회원·세션·운영 이력 영속화 | 기존 완료 기록은 위 v9.6 절, 테스트·재사용 보완은 v9.7~v9.9 |
 | v10            | 개발/운영 환경 분리와 외부 접속 배포  | HTTPS·비밀 관리·백업/복구·외부 사용자 핵심 흐름 검증        |
-| v11            | 테스트 체계 정리                      | v9.7 테스트 계층 기반 CI·검사 대상 확대, Playwright 유지    |
+| v11 (당시 제안) | 테스트 체계 정리                     | v9.7 테스트 계층 기반 CI·검사 대상 확대, Playwright 유지    |
 
-**추가 확정한 연결 학습 순서**: ① Prisma + Supabase의 PostgreSQL → ② Java + Spring Boot + PostgreSQL API 서버 → ③ Docker의 PostgreSQL + NestJS API 서버. 1단계가 성공해도 2·3단계는 후속 요구로 유지합니다. 1단계는 실제 Supabase 연결·이관을 검증했고 2·3단계는 미착수입니다. 현재 인증은 유지하고, 후속 API 연결 방식과 DB 공유 여부는 각 단계에서 설계합니다. 기존 배포·테스트 계획도 유지하며 후속 단계의 버전 번호와 세부 배치는 미정입니다. [상세 로드맵](docs/notes.md#후속-계획과-작업-기준)을 확인합니다.
+**현재 연결 학습 순서**: ① Prisma + Supabase의 PostgreSQL → ② v11 Java + Spring Boot + PostgreSQL API 서버 → ③ v12 Docker의 PostgreSQL + NestJS API 서버. 1단계는 실제 연결·이관을 검증했고 2·3단계는 미착수입니다. 후속 API 연결 방식과 인증 책임, DB 공유 여부는 각 단계에서 설계합니다. 위 테스트 체계의 v11 표기는 과거 제안이며 테스트는 각 작업과 함께 진행합니다. [상세 로드맵](docs/notes.md#후속-계획과-작업-기준)을 확인합니다.
 
-테스트는 v11까지 미루지 않고 v9·v10 변경부터 함께 작성합니다. v8 당시 Node HTTP 3개와 Playwright 18개를 검증했으며(v9 최종 검증은 위 절 참고) **일부 작업에서 TDD를 수행했지만 전체 프로젝트의 전면 TDD를 뜻하지 않습니다**. 도구별 정의·사용 예시·선정 근거와 필수 운영 점검은 [작업 노트](docs/notes.md#후속-계획과-작업-기준)에 정리했습니다.
+테스트는 각 변경과 함께 작성합니다. v8 당시 Node HTTP 3개와 Playwright 18개를 검증했으며(v9 최종 검증은 위 절 참고) **일부 작업에서 TDD를 수행했지만 전체 프로젝트의 전면 TDD를 뜻하지 않습니다**. 도구별 정의·사용 예시·선정 근거와 필수 운영 점검은 [작업 노트](docs/notes.md#후속-계획과-작업-기준)에 정리했습니다.
 
 관리자 조회/운영 권한 세분화와 권한별 메뉴·버튼, IP 접근 제한, 공통 패키지/CDN 분리는 **추후 적용할 보류 항목**입니다. 기존 인증·작성자 권한·관리자 API 검사는 유지합니다. 다음 구현은 Java + Spring Boot + PostgreSQL API 연결입니다. 기존 화면/API 계약과 인증 전달·서버 인가·DB 소유 범위를 먼저 설계합니다. 유료 서비스나 외부 배포는 이번 커밋 범위에 포함하지 않습니다.
 

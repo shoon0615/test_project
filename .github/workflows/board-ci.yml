@@ -4,7 +4,7 @@ on:
   push:
     branches: ["main", "dev", "feature/side-*"]
     paths:
-      - "side/board/**"
+      - "board/**"
       - ".github/workflows/board-ci.yml"
   pull_request:
     # 필수 검사로 사용할 PR은 경로 필터로 건너뛰지 않습니다.
@@ -23,7 +23,7 @@ jobs:
     timeout-minutes: 30
     defaults:
       run:
-        working-directory: side/board
+        working-directory: board/ui
     env:
       NEXT_TELEMETRY_DISABLED: "1"
       BOARD_STORAGE: json
@@ -33,7 +33,7 @@ jobs:
         with:
           node-version: "22"
           cache: npm
-          cache-dependency-path: side/board/package-lock.json
+          cache-dependency-path: board/ui/package-lock.json
       - name: Install locked dependencies
         run: npm ci
       - name: Check application and test types
@@ -60,7 +60,7 @@ jobs:
         with:
           name: board-test-failure-${{ github.run_id }}
           path: |
-            side/board/test-results/
-            side/board/playwright-report/
+            board/ui/test-results/
+            board/ui/playwright-report/
           retention-days: 7
           if-no-files-found: ignore

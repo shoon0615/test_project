@@ -319,11 +319,11 @@ Server 방식에서도 Prisma를 조합할 수 있습니다. 이 경우 요청�
 
 실제 구현 파일을 다음 순서로 읽어 보세요.
 
-1. [환경 변수 예시](../../.env.example): 저장 모드·연결 주소의 역할.
-2. [Prisma 모델](../../prisma/schema.prisma): 회원·게시글·세션·이력의 관계.
-3. [회원 세션](../../src/domain/auth/server/member-session.ts): 비밀번호 검증과 쿠키 처리.
-4. [DB 인증 저장소](../../src/domain/auth/server/postgres-auth.ts): 계정·세션 저장·만료·폐기.
-5. [DB 게시글 저장소](../../src/domain/posts/server/postgres-repository.ts): 공개 경계·조건부 변경·운영 트랜잭션.
+1. [환경 변수 예시](../../ui/.env.example): 저장 모드·연결 주소의 역할.
+2. [Prisma 모델](../../ui/prisma/schema.prisma): 회원·게시글·세션·이력의 관계.
+3. [회원 세션](../../ui/src/domain/auth/server/member-session.ts): 비밀번호 검증과 쿠키 처리.
+4. [DB 인증 저장소](../../ui/src/domain/auth/server/postgres-auth.ts): 계정·세션 저장·만료·폐기.
+5. [DB 게시글 저장소](../../ui/src/domain/posts/server/postgres-repository.ts): 공개 경계·조건부 변경·운영 트랜잭션.
 6. [진행 분석](../03-analysis/board-database.analysis.md): 실제 검증 결과와 미완료 범위.
 
 현재 Prisma CLI·이관 스크립트는 dotenv로 `.env.local` → `.env` 순서로 읽습니다. 이미 설정된 프로세스 환경 변수가 우선합니다. Next.js와 CLI 모두 로컬 설정을 사용할 수 있도록 명시적으로 맞춘 구성입니다.

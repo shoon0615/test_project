@@ -71,7 +71,7 @@ Vitest 대신 Jest를 선택해도 비슷한 조합을 만들 수 있습니다. 
 
 ### Vitest · 작은 규칙 검사
 
-실제 [페이지 보정 테스트](../../tests/unit/admin-conditions.test.ts)를 줄이면 다음과 같습니다.
+실제 [페이지 보정 테스트](../../ui/tests/unit/admin-conditions.test.ts)를 줄이면 다음과 같습니다.
 
 ```ts
 import { expect, test } from 'vitest'
@@ -134,7 +134,7 @@ await page.getByRole('button', { name: '검색', exact: true }).click()
 await expect(page.getByRole('status')).toContainText('검색 결과')
 ```
 
-실제 서버 준비와 로그인까지 포함한 코드는 [board.spec.ts](../../tests/board.spec.ts)에서 볼 수 있습니다. 실제 DB 연결까지 검사하는 흐름은 [database-http.integration.ts](../../tests/database-http.integration.ts)에 있습니다.
+실제 서버 준비와 로그인까지 포함한 코드는 [board.spec.ts](../../ui/tests/board.spec.ts)에서 볼 수 있습니다. 실제 DB 연결까지 검사하는 흐름은 [database-http.integration.ts](../../ui/tests/database-http.integration.ts)에 있습니다.
 
 ## 5. 실무에서는 무엇이 선호되나요?
 
@@ -179,9 +179,9 @@ Vitest 도입은 Next.js를 Vite로 바꾸는 작업이 아닙니다. 또한 Nex
 3. 재시도 상태·비활성 버튼·진행 안내를 구현하고 통과(Green).
 4. 성공 응답을 보내 목록 복구와 중복 요청 방지까지 확인한다.
 
-실제 [관리자 화면 테스트](../../tests/component/admin-list.test.tsx)는 검색 조건 유지, 새 검색의 첫 페이지 이동, 401/403, 자동·수동 재시도도 검사합니다. 기존 동작을 확인한 나머지 테스트는 **회귀 테스트**이며 이번에 모두 TDD로 만든 기능이라는 뜻은 아닙니다.
+실제 [관리자 화면 테스트](../../ui/tests/component/admin-list.test.tsx)는 검색 조건 유지, 새 검색의 첫 페이지 이동, 401/403, 자동·수동 재시도도 검사합니다. 기존 동작을 확인한 나머지 테스트는 **회귀 테스트**이며 이번에 모두 TDD로 만든 기능이라는 뜻은 아닙니다.
 
-설정은 [vitest.config.ts](../../vitest.config.ts), HTTP 모킹 생명주기는 [api-setup.ts](../../tests/support/api-setup.ts)에 있습니다. MSW 3에서는 미처리 HTTP를 `onUnhandledFrame: 'error'`로 실패시키고, 테스트마다 handler·DOM·QueryClient를 정리합니다. 이는 설치 버전에 맞춘 설정입니다.
+설정은 [vitest.config.ts](../../ui/vitest.config.ts), HTTP 모킹 생명주기는 [api-setup.ts](../../ui/tests/support/api-setup.ts)에 있습니다. MSW 3에서는 미처리 HTTP를 `onUnhandledFrame: 'error'`로 실패시키고, 테스트마다 handler·DOM·QueryClient를 정리합니다. 이는 설치 버전에 맞춘 설정입니다.
 
 ### v9.8 · 요청 상태는 라이브러리에 맡기기
 
@@ -204,7 +204,7 @@ v9.9에서는 이 조합을 공통 QueryBoundary로 옮겼습니다. 가상의 �
 
 ## 7. 현재 실행할 수 있는 명령
 
-`side/board`에서 실행합니다.
+`board/ui`에서 실행합니다.
 
 ```bash
 npm run test:fast
@@ -230,4 +230,4 @@ bash scripts/test-database.sh
 
 테스트 범위도 함께 구분해 주세요. **단위**는 작은 규칙, **컴포넌트**는 UI 한 부분, **통합**은 여러 부분의 연결, **E2E**는 전체 사용자 흐름을 검사합니다. API를 모킹한 UI 테스트가 실제 서버 인가나 DB 저장까지 보장하지는 않습니다. 커버리지 역시 실행된 코드의 지표이며, 버그가 없다는 보증은 아닙니다.
 
-현재 설정과 기록: [package.json](../../package.json) · [Playwright 설정](../../playwright.config.ts) · [작업 노트](../notes.md).
+현재 설정과 기록: [package.json](../../ui/package.json) · [Playwright 설정](../../ui/playwright.config.ts) · [작업 노트](../notes.md).

@@ -44,7 +44,7 @@
   → 목록과 페이징을 화면에 표시
 ```
 
-이 구조만으로 새로고침, URL 공유, 검색 결과와 페이지 이동을 지원합니다. 실제 조회는 [목록 페이지](../../src/app/page.tsx)에서, 저장 후 갱신은 [글쓰기 컴포넌트](../../src/components/PostWriter.tsx)에서 확인할 수 있습니다.
+이 구조만으로 새로고침, URL 공유, 검색 결과와 페이지 이동을 지원합니다. 실제 조회는 [목록 페이지](../../ui/src/app/%28board%29/page.tsx)에서, 저장 후 갱신은 [글쓰기 컴포넌트](../../ui/src/features/posts/components/post-writer.tsx)에서 확인할 수 있습니다.
 
 **같은 데이터로 글 목록과 전체 건수를 보여 준다면, 두 값이 함께 갱신되는지 확인하세요.** 예를 들어 목록만 브라우저에서 다시 가져오고 전체 건수는 서버 컴포넌트가 예전에 그린 값을 그대로 쓰면, 목록에는 새 글이 나타났는데 건수는 이전 값일 수 있습니다. TanStack Query를 붙일 때는 해당 기능의 목록과 건수를 어느 쪽에서 갱신할지 함께 결정합니다. [TanStack Query의 서버 렌더링과 데이터 관리 가이드](https://tanstack.com/query/latest/docs/framework/react/guides/advanced-ssr#data-ownership-and-revalidation)
 

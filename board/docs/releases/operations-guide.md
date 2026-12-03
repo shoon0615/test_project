@@ -20,7 +20,7 @@ curl --fail https://side-board.vercel.app/api/health
 ## 배포 후 직접 검증
 
 ```bash
-# side/board에서 실행. 전용 임시 회원과 글을 생성한 뒤 해당 데이터만 삭제합니다.
+# board/ui에서 실행. 전용 임시 회원과 글을 생성한 뒤 해당 데이터만 삭제합니다.
 npm run verify:deployment -- https://side-board.vercel.app
 ```
 
