@@ -4,29 +4,31 @@
 
 ## 진행 상태
 
-| 단계  | 작업                               | 상태                               |
-| ----- | ---------------------------------- | ---------------------------------- |
-| v10.1 | Issues·PR 템플릿·Wiki 진입점       | 진행 중. Issue 쓰기 권한 확인 필요 |
-| v10.2 | GitHub Actions·운영 빌드·회귀 검사 | 예정                               |
-| v10.3 | Vercel + Supabase 배포             | 연결 인증 확인 필요                |
-| v10.4 | 로그인 제한·오류 확인·백업/복구    | 예정                               |
-| v10.5 | 문서 점검·태그·Release             | 예정                               |
+| 단계  | 작업                               | 상태                |
+| ----- | ---------------------------------- | ------------------- |
+| v10.1 | Issues·PR 템플릿·Wiki 진입점       | 완료 · Issue #4     |
+| v10.2 | GitHub Actions·운영 빌드·회귀 검사 | 완료 · Issue #5     |
+| v10.3 | Vercel + Supabase 배포             | GitHub 앱 설치 필요 |
+| v10.4 | 로그인 제한·오류 확인·백업/복구    | 예정                |
+| v10.5 | 문서 점검·태그·Release             | 예정                |
 
 ## 등록할 작업과 완료 조건
 
 ### v10.1 · 협업·문서
 
 - [x] 게시판 작업/버그 Issue form과 PR 템플릿 준비
-- [ ] GitHub에 v10 단계별 Issue 등록
-- [ ] 기존 Wiki에 게시판 전용 안내 추가
-- [ ] README·notes에 진입점과 결과 기록
+- [x] GitHub에 v10 단계별 Issue 등록: [#4~#8](https://github.com/shoon0615/test_project/issues?q=is%3Aissue+v10)
+- [x] 기존 Wiki에 [게시판 전용 안내](https://github.com/shoon0615/test_project/wiki/Board-Overview) 추가
+- [x] README·notes에 진입점과 결과 기록
 
 ### v10.2 · CI
 
-- [ ] 게시판 변경과 PR에 타입·lint·Vitest 자동 검사
-- [ ] 깨끗한 환경에서 운영 빌드·HTTP·Playwright 검사
-- [ ] Docker 임시 PostgreSQL로 migration·권한·DB 회귀 검사
-- [ ] 실패 로그·테스트 trace 보존과 최종 성공 커밋 확인
+- [x] 게시판 변경과 PR에 타입·lint·Vitest 자동 검사
+- [x] 깨끗한 환경에서 운영 빌드·HTTP·Playwright 검사
+- [x] Docker 임시 PostgreSQL로 migration·권한·DB 회귀 검사
+- [x] 실패 로그·테스트 trace 보존과 최종 성공 커밋 확인
+
+[CI 사용 안내](ci-guide.md) · [성공 실행](https://github.com/shoon0615/test_project/actions/runs/47069347802), 커밋 `2eeda519`: Vitest 50·HTTP 3·Playwright 25·DB 12개 통과. 실패 자료 보존 설정을 포함하며 이번 성공 실행에서는 업로드가 생략됐습니다.
 
 ### v10.3 · 배포
 

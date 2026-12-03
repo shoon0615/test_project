@@ -23,6 +23,12 @@
 
 ## 버전별 작업 기록
 
+### v10.2 · CI 구성과 외부 연결 확인
+
+GitHub CLI 인증 후 단계별 Issue #4~#8 등록과 Wiki 게시를 확인했습니다. Vercel도 재인증 후 팀 조회에 성공했습니다. `.github/workflows/board-ci.yml`에 타입·lint·Vitest·운영 빌드·HTTP·Playwright·임시 PostgreSQL 검사를 구성했습니다. [원격 CI](https://github.com/shoon0615/test_project/actions/runs/47069347802)에서 커밋 `2eeda519`의 타입·lint·운영 빌드와 Vitest 50·HTTP 3·Playwright 25·격리 DB 12개가 모두 통과했습니다. 로컬 빌드 차단은 원격에서 재현되지 않았습니다. [CI 사용 안내](releases/ci-guide.md)에 실행 조건과 로그 위치를 정리했습니다.
+
+Vercel 계정 인증은 복구됐으나 저장소 연결 API가 `installation_not_found`를 반환했습니다. GitHub에 Vercel 앱 설치 또는 저장소 접근 허용이 필요해 요청했습니다. 프로젝트 생성과 배포는 아직 완료하지 않았습니다.
+
 ### v10.1 · 첫 배포 마무리 착수와 협업 문서
 
 사용자가 v10.1~v10.5 브리핑을 승인했습니다. [계획](01-plan/features/board-release.plan.md)과 [설계](02-design/features/board-release.design.md)에 첫 배포·자동 검사·운영/복구·Release 기준을 기록했습니다. [마무리 가이드](releases/v10-guide.md)가 현재 상태의 원본입니다.
