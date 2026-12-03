@@ -54,6 +54,7 @@
     "test:unit": "vitest run --project unit",
     "typecheck:test": "tsc --project tsconfig.test.json --noEmit",
     "test:component": "vitest run --project component",
+    "test:sample": "vitest run .sample.test",
     "test:fast": "vitest run",
     "test:watch": "vitest",
     "test:all": "npm run typecheck:test && npm run lint && npm test && npm run test:browser"
