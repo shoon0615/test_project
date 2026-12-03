@@ -4,10 +4,22 @@
 
 ## 목차
 
+- [처음 온 개발자용 샘플](#처음-온-개발자용-샘플)
 - [한눈에 보기](#한눈에-보기)
 - [바로 실행](#바로-실행)
 - [변경 내용](#변경-내용)
 - [학습 로드맵](#학습-로드맵)
+
+## 처음 온 개발자용 샘플
+
+**v9.9.1** · [샘플 가이드](docs/temp/sample-guide.md)의 화면 → API → 테스트 순서로 읽어 보세요. 읽기 전용 목록 파일 2개와 테스트 파일 2개로 기존 구조를 보여 줍니다.
+
+```bash
+cd side/board
+npm run test:sample   # 단위 2개 + 화면 3개, DB·환경 변수 불필요
+```
+
+처음 받은 환경에서는 먼저 `npm ci`를 실행합니다. 테스트가 화면을 렌더링하며 별도 샘플 URL은 없습니다.
 
 ## 한눈에 보기
 
@@ -16,7 +28,7 @@
 - **IDE** · VS Code (Visual Studio Code)
 - **Node.js** · 22.23.5 (검증 환경)
 - **Framework** · Next.js 16.4.6 (App Router)
-- **Language** · TypeScript 5.8.3
+- **Language** · TypeScript 5.9.3
 - **CSS** · Tailwind CSS 4.3.5, `globals.css`의 테마 변수
 - **Component** · React 19.3.1, shadcn/ui의 Radix UI 기반 공통 컴포넌트
 - **폼** · React Hook Form 7.92.0으로 입력값, 제출 상태, 필드 오류 관리
@@ -26,10 +38,10 @@
 - **라우트 상태** · Next.js `loading.tsx`, `error.tsx`, `global-error.tsx`, 영역별 `not-found.tsx`와 Suspense
 - **Package Manager** · npm
 - **API** · Next.js Route Handler, JSON
-- **Storage** · json-server 0.17.4와 `db.json`
-- **회원·세션** · 로컬 서버 전용 `.board-auth/`, Node.js scrypt, HTTP-only 쿠키
+- **Storage** · Prisma 7.10.1 + PostgreSQL(Supabase), 개발용 json-server 0.17.4도 지원
+- **회원·세션** · Node.js scrypt, HTTP-only 쿠키. PostgreSQL 또는 로컬 서버 전용 `.board-auth/`에 저장
 
-json-server는 개발용 REST API를 제공하며 게시글을 `db.json`에 저장합니다. 같은 파일을 유지하면 서버를 재시작해도 글이 남습니다.
+서버의 `BOARD_STORAGE=postgres`는 Prisma로 PostgreSQL을 사용하고, `json` 또는 미설정이면 json-server와 `db.json`을 사용합니다. 저장소가 바뀌어도 브라우저의 `/api/posts` 주소는 같습니다. 샘플 테스트는 실제 저장소 대신 MSW 응답을 사용합니다.
 
 관리자는 `/admin`의 제목을 눌러 상세 화면에서 사유를 입력하고 게시글을 숨김·복구할 수 있습니다. 목록의 공개 상태 필터와 상세 운영 기록을 제공하며, 숨긴 글은 작성자를 포함한 FO 화면·공개 API에서 조회·수정·삭제할 수 없습니다. 이름 없는 기존 관리자 세션은 운영 변경 전에 재로그인이 필요합니다. 저장 정책·제약과 검증 기록은 [학습 노트](docs/notes.md#관리자-게시글-숨김복구)에 정리합니다.
 
@@ -62,13 +74,14 @@ side/board/
 │   └── features/
 │       ├── posts/                   # FO 컴포넌트·작업별 API·요청 권한 검사
 │       ├── auth/                    # 회원 폼·로그인/가입/로그아웃 API
-│       └── admin-posts/             # BO 열·조건·조회 옵션·훅·서버 조회
+│       ├── admin-posts/             # BO 열·조건·조회 옵션·훅·서버 조회
+│       └── sample-posts/            # 처음 읽는 개발자용 읽기 전용 목록·API 샘플
 ├── db.json                         # 게시글 저장 파일
 ├── components.json                 # shadcn/ui 컴포넌트 추가 설정
 ├── postcss.config.mjs               # Tailwind CSS 빌드 설정
 ├── docs/notes.md                    # 버전별 작업 기록과 학습 노트
 ├── server.test.mjs                  # 화면과 API 통합 테스트
-├── tests/                          # Playwright 브라우저·URL·캐시 회귀 검증
+├── tests/                          # Vitest 단위·화면 / Playwright 브라우저 / DB 통합 검사
 ├── eslint.config.mjs               # Next.js·TypeScript·의존 방향·순환 참조 검사
 ├── package.json                     # 의존성과 실행 명령
 └── tsconfig.json                    # TypeScript 설정과 @/ 경로 별칭

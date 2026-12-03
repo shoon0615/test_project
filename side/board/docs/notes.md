@@ -23,6 +23,16 @@
 
 ## 버전별 작업 기록
 
+### v9.9.1 · 처음 온 개발자를 위한 실행 가능한 샘플
+
+**읽는 순서** · [샘플 가이드](temp/sample-guide.md)에서 화면 → API → 테스트로 이어집니다. `features/sample-posts`의 파일 2개가 기존 공개 게시글 API·schema·HTTP 함수·QueryBoundary를 재사용합니다. 샘플 URL 대신 파일과 테스트를 제공하며, 테스트는 DB·환경 변수 없이 실행합니다.
+
+**예시 5개** · 단위 테스트는 기존 입력 규칙의 공백 정리·빈 제목 거절을, 화면 테스트는 제목 표시·빈 결과·503 후 사용자 재시도를 보여 줍니다. MSW는 HTTP 응답만 제어하며 API 함수나 화면을 가짜로 바꾸지 않습니다. 테스트별 캐시와 handler는 기존 support에서 정리합니다. `npm run test:sample`로 실행합니다.
+
+**개발·검증** · 샘플 화면을 빈 구현으로 실행해 세 화면 요구가 실패하는 것을 확인한 뒤 구현했습니다. 기존 입력 규칙의 두 단위 예시는 이미 통과하는 동작을 설명하므로 신규 TDD 구현으로 세지 않습니다. 샘플 5개·전체 Vitest 50개(단위26/화면24), 테스트 타입·lint 검사는 통과했습니다. `npm test`는 빠른 검사 후 Turbopack 빌드의 포트 생성 EPERM으로 중단됐습니다. 권한 재시도도 동일했고, Webpack 대체 빌드는 TypeScript `--showConfig` 해석 오류로 중단됐습니다. 로컬 임시 포트도 EPERM이어서 HTTP 통합 검증은 완료하지 못했습니다. [계획](01-plan/features/board-samples.plan.md) · [설계](02-design/features/board-samples.design.md) · [검증 기록](03-analysis/board-samples.analysis.md).
+
+README 첫 설명의 TypeScript·저장소·세션 안내도 현재 코드와 맞췄습니다. Spring Boot/PostgreSQL → Docker PostgreSQL/NestJS 및 v10 이후 계획은 유지합니다. 버전 브랜치와 병합 이력으로 작업 단계를 남깁니다.
+
 ### v9.9 · 여러 메뉴를 위한 모듈화와 재사용
 
 **검토 범위** · 사용자는 경계뿐 아니라 구조·기능 전체의 재사용성을 요청했습니다. side/board의 화면·폼·표·메뉴·클라이언트 API·서버 입력·인증 구성을 대조했습니다. 파일 수의 감소보다 공통 책임과 업무 책임을 나누는 것을 우선했습니다. [설계](02-design/features/board-reuse.design.md) · [실행 계획](01-plan/features/board-reuse.plan.md).
