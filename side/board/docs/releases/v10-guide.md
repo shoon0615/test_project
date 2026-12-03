@@ -4,13 +4,13 @@
 
 ## 진행 상태
 
-| 단계  | 작업                               | 상태                           |
-| ----- | ---------------------------------- | ------------------------------ |
-| v10.1 | Issues·PR 템플릿·Wiki 진입점       | 완료 · Issue #4                |
-| v10.2 | GitHub Actions·운영 빌드·회귀 검사 | 완료 · Issue #5                |
-| v10.3 | Vercel + Supabase 배포             | 프로젝트 생성 · 운영 설정 대기 |
-| v10.4 | 로그인 제한·오류 확인·백업/복구    | 예정                           |
-| v10.5 | 문서 점검·태그·Release             | 예정                           |
+| 단계  | 작업                               | 상태                               |
+| ----- | ---------------------------------- | ---------------------------------- |
+| v10.1 | Issues·PR 템플릿·Wiki 진입점       | 완료 · Issue #4                    |
+| v10.2 | GitHub Actions·운영 빌드·회귀 검사 | 완료 · Issue #5                    |
+| v10.3 | Vercel + Supabase 배포             | 배포·DB 조회 확인 · CRUD 검증 남음 |
+| v10.4 | 로그인 제한·오류 확인·백업/복구    | 예정                               |
+| v10.5 | 문서 점검·태그·Release             | 예정                               |
 
 ## 등록할 작업과 완료 조건
 
@@ -32,13 +32,15 @@
 
 ### v10.3 · 배포
 
-[배포 설정 안내](deploy-guide.md) · Vercel `side-board` 프로젝트를 만들고 저장소·root·Node 22·서울 지역을 설정했습니다. Production 환경 변수와 운영 브랜치는 확인 대기 중입니다.
+[배포 설정 안내](deploy-guide.md) · Vercel `side-board` 프로젝트를 만들고 저장소·root·Node 22·서울 지역을 설정했습니다. Production 변수 5개 등록과 실제 DB 조회를 확인했습니다. 운영 브랜치 자동 추적 설정과 회원/관리자 변경 흐름은 추가 확인이 필요합니다.
 
 - [ ] root=`side/board`, 운영 브랜치=`feature/side-fo-ui` 명시
-- [ ] `BOARD_STORAGE=postgres`, 운영 DB·TLS·관리자 설정 확인
-- [ ] Preview·테스트가 운영 DB에 쓰지 않도록 분리
+- [x] `BOARD_STORAGE=postgres`·운영 DB·TLS 연결 확인. 관리자 변수 등록 확인(실제 로그인은 미검증)
+- [x] Preview 자동 배포 중지, 운영 DB 변수는 Production에만 적용
 - [ ] 외부 HTTPS에서 회원·게시글 CRUD·관리자 숨김/복구 확인
-- [ ] URL·배포 커밋·확인 결과 기록
+- [x] URL·배포 커밋·확인 결과 기록
+
+운영 URL: https://side-board.vercel.app · 배포 커밋 `f47825f0` · 배포 ID `dpl_8eSi7LC9xJKBDSfN2a2kqtw5vj5X` (`READY`). 일반 HTTP 요청으로 홈 200, 게시글 API 200(18개), 비로그인 관리자 API 401을 확인했습니다. 확인 직후 해당 배포의 error/fatal 로그는 조회되지 않았습니다. 회원/관리자 CRUD 전체 검증 완료를 뜻하지 않습니다.
 
 ### v10.4 · 운영
 

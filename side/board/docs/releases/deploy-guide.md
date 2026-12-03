@@ -38,3 +38,7 @@ DB 주소와 관리자 자격 증명은 Secret/Sensitive로 저장합니다. `NE
 Vercel 인증 화면이 나타나면 앱 로그인과 별개인 Deployment Protection 설정을 확인합니다. 보호된 상태에서 검증한 결과를 공개 접속 성공으로 기록하지 않습니다.
 
 참고: [Vercel 운영 브랜치](https://vercel.com/docs/git#production-branch), [환경 변수](https://vercel.com/docs/environment-variables), [Supabase TLS 연결](https://supabase.com/docs/guides/database/connecting-to-postgres).
+
+## 현재 확인 결과
+
+운영 주소는 https://side-board.vercel.app 입니다. 커밋 `f47825f0`의 Production 배포가 `READY`이며, 일반 HTTP 요청으로 홈 200·게시글 목록 API 200·비로그인 관리자 API 401을 확인했습니다. 관리자 변수는 등록됐지만 실제 관리자 로그인과 회원/게시글 변경 흐름은 추가 검증이 필요합니다.
