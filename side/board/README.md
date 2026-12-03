@@ -27,10 +27,11 @@ npm run test:sample   # 단위 2개 + 화면 3개, DB·환경 변수 불필요
 
 - **IDE** · VS Code (Visual Studio Code)
 - **Node.js** · 22.23.5 (검증 환경)
+- **지원 Node.js** · `^22.18.0 || ^24.0.0 || >=26.0.0` (`package.json`의 engines 기준)
 - **Framework** · Next.js 16.4.6 (App Router)
 - **Language** · TypeScript 5.9.3
 - **CSS** · Tailwind CSS 4.3.5, `globals.css`의 테마 변수
-- **Component** · React 19.3.1, shadcn/ui의 Radix UI 기반 공통 컴포넌트
+- **Component** · React 19.3 계열, FO는 shadcn/ui·Radix UI, BO는 MUI 9.6.0
 - **폼** · React Hook Form 7.92.0으로 입력값, 제출 상태, 필드 오류 관리
 - **검증** · Zod 4.6.7로 폼과 API의 검증 규칙 공유, @hookform/resolvers 7.0.9로 폼과 스키마 연동
 - **관리자 조회** · TanStack Query의 서버 Hydration·조건별 캐시·의도 기반 prefetch, 개발 모드 Query Devtools
@@ -40,52 +41,86 @@ npm run test:sample   # 단위 2개 + 화면 3개, DB·환경 변수 불필요
 - **API** · Next.js Route Handler, JSON
 - **Storage** · Prisma 7.10.1 + PostgreSQL(Supabase), 개발용 json-server 0.17.4도 지원
 - **회원·세션** · Node.js scrypt, HTTP-only 쿠키. PostgreSQL 또는 로컬 서버 전용 `.board-auth/`에 저장
+- **테스트** · Vitest·RTL·MSW로 단위/화면 검사, Playwright로 브라우저 검사, Node.js 테스트로 HTTP·DB 통합 검사
 
 서버의 `BOARD_STORAGE=postgres`는 Prisma로 PostgreSQL을 사용하고, `json` 또는 미설정이면 json-server와 `db.json`을 사용합니다. 저장소가 바뀌어도 브라우저의 `/api/posts` 주소는 같습니다. 샘플 테스트는 실제 저장소 대신 MSW 응답을 사용합니다.
+
+Supabase는 PostgreSQL 호스팅에 사용하며, 회원·관리자 인증은 Next.js의 자체 세션 코드가 담당합니다. 주요 버전은 `package.json`, 실제 설치 버전은 `package-lock.json`에서 확인합니다.
 
 관리자는 `/admin`의 제목을 눌러 상세 화면에서 사유를 입력하고 게시글을 숨김·복구할 수 있습니다. 목록의 공개 상태 필터와 상세 운영 기록을 제공하며, 숨긴 글은 작성자를 포함한 FO 화면·공개 API에서 조회·수정·삭제할 수 없습니다. 이름 없는 기존 관리자 세션은 운영 변경 전에 재로그인이 필요합니다. 저장 정책·제약과 검증 기록은 [학습 노트](docs/notes.md#관리자-게시글-숨김복구)에 정리합니다.
 
 ### 폴더 구조
 
+주요 경로만 발췌했습니다. `src/generated/prisma`는 `npm ci`의 postinstall 또는 `npm run db:generate`로 생성되며 Git에서 제외됩니다.
+
 ```text
 side/board/
 ├── src/
-│   ├── app/                         # Next.js 화면과 URL
-│   │   ├── layout.tsx                # 공통 화면 틀
-│   │   ├── globals.css               # 공통 스타일
-│   │   ├── (board)/                  # / — 목록·로딩·_components 화면 조합
-│   │   ├── admin/                    # 관리자 로그인·오류·404·공급자·테마
-│   │   │   └── (protected)/          # 서버 인증 후 렌더링하는 관리자 화면
-│   │   │       ├── (list)/           # /admin — 목록·로딩·Suspense
-│   │   │       └── posts/[id]/       # /admin/posts/{id} — 관리자 상세
-│   │   ├── posts/
-│   │   │   └── [id]/page.tsx           # /posts/{id} — 게시글 상세
-│   │   └── api/posts/
-│   │       ├── route.ts              # /api/posts — 목록·작성
-│   │       └── [id]/route.ts           # /api/posts/{id} — 상세·수정·삭제
-│   ├── common/                      # 게시판에 독립적인 재사용 코드
-│   │   ├── components/              # ui·form·table·feedback·navigation·providers
-│   │   ├── lib/                     # HTTP 클라이언트·QueryClient·유틸리티
-│   │   └── server/                  # JSON 요청·응답·요청 출처 검사
-│   ├── config/                      # 화면/API 경로·서버 환경 검증
-│   ├── domain/                      # FO·BO가 공유하는 업무 코드
-│   │   ├── posts/                   # 게시글 계약·작성자 정책·서버 저장소
-│   │   └── auth/                    # 회원 계약·독립 회원/관리자 세션
+│   ├── app/                              # URL·HTTP 진입점과 화면 조합
+│   │   ├── (board)/                      # / — 목록·로딩·화면 조합
+│   │   ├── login/                        # /login — 회원 로그인
+│   │   ├── signup/                       # /signup — 회원가입
+│   │   ├── posts/[id]/                   # /posts/{id} — 공개 상세
+│   │   ├── admin/                        # 로그인·셸·공급자·테마·오류
+│   │   │   └── (protected)/              # 인증 후 관리자 화면
+│   │   │       ├── (list)/               # /admin — 목록·로딩
+│   │   │       └── posts/[id]/            # /admin/posts/{id} — 운영 상세
+│   │   └── api/
+│   │       ├── posts/                    # /api/posts 및 /api/posts/{id}
+│   │       ├── auth/[action]/route.ts    # 회원 가입·로그인·로그아웃
+│   │       ├── admin/session/route.ts    # 관리자 로그인·로그아웃
+│   │       ├── admin/posts/route.ts      # 관리자 목록 조회
+│   │       └── admin/posts/[id]/moderation/route.ts # 숨김·복구
+│   ├── common/                           # 공통 UI·기술 기반 코드
+│   │   ├── components/                   # ui·layout·form·table·feedback·navigation·providers
+│   │   ├── lib/                          # HTTP·QueryClient·URL/메뉴 유틸리티
+│   │   └── server/                       # JSON·요청 출처 검사·Prisma Client 생성/재사용
+│   ├── config/                           # 경로·메뉴 설정·환경 검증/서버 설정
+│   ├── domain/                           # 공유 업무 계약·정책·서버 저장소/세션
+│   │   ├── posts/                        # 게시글 계약·소유권·공개/운영 저장소
+│   │   ├── auth/                         # 회원 계약·회원/관리자 세션·DB 저장
+│   │   ├── import/server/                # 기존 파일 데이터 검증·DB 이관
+│   │   └── database.ts                   # 설정에 따른 저장 모드·공유 DB 연결 조합
+│   ├── generated/prisma/                 # 자동 생성된 Prisma Client
 │   └── features/
-│       ├── posts/                   # FO 컴포넌트·작업별 API·요청 권한 검사
-│       ├── auth/                    # 회원 폼·로그인/가입/로그아웃 API
-│       ├── admin-posts/             # BO 열·조건·조회 옵션·훅·서버 조회
-│       └── sample-posts/            # 처음 읽는 개발자용 읽기 전용 목록·API 샘플
-├── db.json                         # 게시글 저장 파일
-├── components.json                 # shadcn/ui 컴포넌트 추가 설정
-├── postcss.config.mjs               # Tailwind CSS 빌드 설정
-├── docs/notes.md                    # 버전별 작업 기록과 학습 노트
-├── server.test.mjs                  # 화면과 API 통합 테스트
-├── tests/                          # Vitest 단위·화면 / Playwright 브라우저 / DB 통합 검사
-├── eslint.config.mjs               # Next.js·TypeScript·의존 방향·순환 참조 검사
-├── package.json                     # 의존성과 실행 명령
-└── tsconfig.json                    # TypeScript 설정과 @/ 경로 별칭
+│       ├── posts/                        # FO 폼·작업 API·HTTP 입력/권한 어댑터
+│       ├── auth/                         # 회원 폼·요청 API·관리자 인증 오류 경계
+│       ├── admin-posts/                  # BO 목록·운영 폼·URL 조건·Query·서버 조회
+│       └── sample-posts/                 # 학습용 읽기 전용 목록·API
+├── prisma/                               # schema·migration·DB 역할 권한 SQL
+├── scripts/                              # DB 점검·이관 CLI·격리 DB 검사
+├── tests/
+│   ├── unit/                             # Vitest: 작은 업무 규칙
+│   ├── component/                        # Vitest + RTL + MSW: 화면 동작
+│   └── support/                          # MSW·DOM·캐시의 테스트 준비/정리
+├── docs/                                 # notes·학습 가이드·계획·설계·검토 기록
+├── db.json                               # JSON 모드의 게시글 저장 파일
+├── .env.example                          # 로컬 환경 변수 설정 예시
+├── prisma.config.ts                      # Prisma CLI 환경·migration 연결 설정
+├── server.test.mjs                       # Node.js: 화면·HTTP 통합 검사
+├── vitest.config.ts                      # 단위/화면 테스트 환경·@/ 경로
+├── playwright.config.ts                  # tests/*.spec.ts의 브라우저/계약 검사
+├── eslint.config.mjs                     # 의존 방향·순환 참조·직접 서버 import 검사
+├── package.json                          # 의존성·Node 요건·실행 명령
+├── tsconfig.test.json                    # 테스트 TypeScript 검사
+└── tsconfig.json                         # 애플리케이션 TypeScript·@/ 경로
 ```
+
+`tests/` 바로 아래의 `*.spec.ts`는 Playwright, `*.integration.ts`는 Node.js 기반 DB 통합 검사입니다. 폴더 이름이 같아도 `features/*/api`는 **브라우저의 요청 함수**, `app/api`는 **서버의 URL 처리 함수**입니다.
+
+### 각 폴더에는 무엇을 넣나요?
+
+| 위치       | 맡는 역할                                   | 현재 예시                                             |
+| ---------- | ------------------------------------------- | ----------------------------------------------------- |
+| `app`      | URL·페이지 조합·HTTP 진입점·공급자 배치     | 보호 layout, API route                                |
+| `features` | 특정 화면/사용자 작업의 UI와 흐름           | 관리자 검색·Query, 게시글 폼, 회원가입 요청           |
+| `domain`   | 여러 화면이 공유하는 업무 계약·정책·저장    | 게시글 schema·소유권·저장소, 회원/관리자 세션         |
+| `common`   | 기능명이 없어도 설명할 수 있는 UI·기술 도구 | Form·DataTable·QueryBoundary·JSON 검사·DB Client 생성 |
+| `config`   | 애플리케이션의 설정값·설정 해석             | paths·메뉴 목록·환경 schema·서버 설정                 |
+
+의존 방향은 `app → features/domain/common/config`, `features → domain/common/config`, `domain → common/config`입니다. 서로 다른 feature는 직접 import하지 않고 공유 업무 코드를 `domain`에 둡니다. `common`과 `config`는 상위 업무 계층을 import하지 않습니다. ESLint로 이 규칙과 순환 참조를 검사합니다.
+
+이 프로젝트의 `domain`은 **순수 모델만 두는 계층이 아니라 저장소·세션 구현도 포함하는 실용적인 구성**입니다. `common/server/database.ts` 역시 생성 Prisma Client를 사용하는 프로젝트 내부 기반 코드라서, 다른 앱으로 파일 하나만 복사하는 범용 DB 모듈은 아닙니다. 설정 선택은 `domain/database.ts`, 연결 생성·재사용은 `common/server/database.ts`, 실제 SQL·업무 저장은 각 `domain/*/server`가 담당합니다. [구조 검토 결과](docs/03-review/architecture-review.md)
 
 괄호 폴더는 URL에 나타나지 않는 라우트 그룹입니다. 관리자 `(protected)/layout.tsx`가 인증을 확인한 뒤 `provider.tsx`에서 MUI·nuqs·Query 공급자를 조합합니다. QueryClient는 서버 요청별로 생성하며 브라우저에서는 보호 레이아웃이 유지되는 동안 재사용합니다. 목록의 서버 조회 결과를 Hydration으로 넘기고 이후 조건 변경은 URL과 Query 캐시로 처리합니다. 자세한 흐름과 라이브러리 선택 이유는 [학습 노트](docs/notes.md#공급자와-공통-모듈-분리)에 기록했습니다.
 
@@ -116,27 +151,31 @@ npm run test:browser
 
 ### 버전별 기술 변화
 
-**현재 기준은 v8**입니다. v6·v7 통합과 1·2차 구조 리팩토링 위에 FO·BO 화면 개선 및 게시글 숨김·복구를 반영했습니다. 버전은 학습·기능 이력이며 `package.json`의 패키지 버전과 별개입니다.
+**현재 기준은 v9.9.2**입니다. v9의 Prisma/PostgreSQL 저장·테스트 계층·공통 조회/인증 경계와 v9.9.1 샘플 위에서 README와 계층 역할을 점검했습니다. 버전은 학습·기능 이력이며 `package.json`의 패키지 버전과 별개입니다.
 
-| 버전                  | 화면                                                    | 서버                                    | 저장                      |
-| --------------------- | ------------------------------------------------------- | --------------------------------------- | ------------------------- |
-| v1 · 기본 게시판      | HTML·CSS, JavaScript                                    | Node.js HTTP, JavaScript                | 메모리                    |
-| v2 · TypeScript       | HTML·CSS, TypeScript                                    | Node.js HTTP, TypeScript                | 메모리                    |
-| v3 · React + Vite     | React 19, Vite 8, TypeScript                            | Node.js HTTP, TypeScript                | 메모리                    |
-| v4 · Next.js          | Next.js 16 App Router, React 19, TypeScript, CSS        | Next.js Route Handler                   | 메모리                    |
-| v5 · json-server      | Next.js 16 App Router, React 19, TypeScript, CSS        | Next.js Route Handler, json-server      | `db.json`                 |
-| v7.1 · 관리자 목록    | 읽기 전용 관리자 목록, bkit 개발 기록                   | 기존 게시글 조회                        | `db.json`                 |
-| v7.2 · 관리자 UI      | MUI 표·검색창·번호형 페이징                             | 기존 게시글 조회                        | `db.json`                 |
-| v7.3 · 관리자 조회    | 작성자 필터·열 정렬, React Hook Form·Zod·TanStack Query | 관리자 목록 조회 API                    | `db.json`                 |
-| v6.1 · 폼 검증        | Next.js 16 App Router, React Hook Form, Zod             | Next.js Route Handler, Zod, json-server | `db.json`                 |
-| v6.2 · 공통 UI        | shadcn/ui, Tailwind CSS, React Hook Form, Zod           | Next.js Route Handler, Zod, json-server | `db.json`                 |
-| v6.3 · 검색·페이징    | 제목 검색, 게시글 페이지 이동                           | Next.js 서버 조회와 게시글 목록 API     | `db.json`                 |
-| v6.4 · 회원·권한      | 회원가입, 로그인, 로그아웃                              | 세션 확인과 게시글 소유권 검사          | `db.json`, `.board-auth/` |
-| v8 · 화면·운영 (현재) | FO 카드형 화면, BO 반응형 셸·상세·모바일 표, 공통 UI    | 관리자 숨김·복구·이력과 공개 조회 경계  | `db.json`, `.board-auth/` |
+| 버전                      | 화면                                                    | 서버                                    | 저장                                |
+| ------------------------- | ------------------------------------------------------- | --------------------------------------- | ----------------------------------- |
+| v1 · 기본 게시판          | HTML·CSS, JavaScript                                    | Node.js HTTP, JavaScript                | 메모리                              |
+| v2 · TypeScript           | HTML·CSS, TypeScript                                    | Node.js HTTP, TypeScript                | 메모리                              |
+| v3 · React + Vite         | React 19, Vite 8, TypeScript                            | Node.js HTTP, TypeScript                | 메모리                              |
+| v4 · Next.js              | Next.js 16 App Router, React 19, TypeScript, CSS        | Next.js Route Handler                   | 메모리                              |
+| v5 · json-server          | Next.js 16 App Router, React 19, TypeScript, CSS        | Next.js Route Handler, json-server      | `db.json`                           |
+| v7.1 · 관리자 목록        | 읽기 전용 관리자 목록, bkit 개발 기록                   | 기존 게시글 조회                        | `db.json`                           |
+| v7.2 · 관리자 UI          | MUI 표·검색창·번호형 페이징                             | 기존 게시글 조회                        | `db.json`                           |
+| v7.3 · 관리자 조회        | 작성자 필터·열 정렬, React Hook Form·Zod·TanStack Query | 관리자 목록 조회 API                    | `db.json`                           |
+| v6.1 · 폼 검증            | Next.js 16 App Router, React Hook Form, Zod             | Next.js Route Handler, Zod, json-server | `db.json`                           |
+| v6.2 · 공통 UI            | shadcn/ui, Tailwind CSS, React Hook Form, Zod           | Next.js Route Handler, Zod, json-server | `db.json`                           |
+| v6.3 · 검색·페이징        | 제목 검색, 게시글 페이지 이동                           | Next.js 서버 조회와 게시글 목록 API     | `db.json`                           |
+| v6.4 · 회원·권한          | 회원가입, 로그인, 로그아웃                              | 세션 확인과 게시글 소유권 검사          | `db.json`, `.board-auth/`           |
+| v8 · 화면·운영            | FO 카드형 화면, BO 반응형 셸·상세·모바일 표, 공통 UI    | 관리자 숨김·복구·이력과 공개 조회 경계  | `db.json`, `.board-auth/`           |
+| v9~v9.6 · DB 연결         | 기존 화면·인증 유지                                     | Prisma·DB 조회·이관·최소 권한 연결      | PostgreSQL(Supabase) 또는 기존 JSON |
+| v9.7~v9.9 · 테스트·재사용 | Suspense·공통 조회/인증 경계                            | 공통 입력 검사·기존 API 유지            | 기존 저장 모드 유지                 |
+| v9.9.1 · 샘플             | 읽기 전용 목록 파일·테스트 예시                         | 기존 공개 API 사용                      | 테스트는 MSW 응답                   |
+| v9.9.2 · 구조 점검 (현재) | 문서·폴더 역할 안내 정리                                | 계층 의존 검토, 동작 변경 없음          | 기존 저장 모드 유지                 |
 
 ## 바로 실행
 
-Node.js 22.18 이상(22 계열) 또는 24 이상에서 저장소 루트를 기준으로 실행합니다. `npm run dev`는 concurrently로 json-server와 Next.js를 한 터미널에서 함께 실행합니다.
+위 지원 Node.js 범위에서 저장소 루트를 기준으로 실행합니다. `npm run dev`는 concurrently로 json-server와 Next.js를 함께 실행합니다. PostgreSQL 모드에서도 개발 명령은 json-server를 띄우지만, 앱의 게시글·회원·세션 저장은 PostgreSQL을 사용합니다.
 
 ```bash
 cd side/board
@@ -146,7 +185,7 @@ npm run dev
 
 [localhost:3000](http://localhost:3000)에서 **회원가입 → 글쓰기 → 저장 → 상세 → 수정**을 눌러 보세요. 가입과 동시에 로그인됩니다. 로그아웃하거나 다른 계정으로 로그인하면 같은 글을 읽을 수 있고 작성자에게만 수정·삭제 버튼이 보입니다.
 
-글은 `db.json`에 기록됩니다. 회원 정보와 세션은 Next.js만 읽는 `.board-auth/`에 저장됩니다. 저장 위치는 서버의 `BOARD_AUTH_DIR`로 바꿀 수 있습니다. `Ctrl+C`를 누르면 두 개발 서버가 함께 종료됩니다.
+**환경 변수가 없는 새 환경은 JSON 모드**입니다. 이때 글은 `db.json`, 회원 정보·세션은 Next.js만 읽는 `.board-auth/`에 저장됩니다. `BOARD_AUTH_DIR`로 파일 저장 위치를 바꿀 수 있습니다. **PostgreSQL 모드**는 아래 [연결 설정과 실습](#연결-설정과-실습)에 따라 준비하며, 이후 게시글·회원·세션은 DB에 저장됩니다. `Ctrl+C`로 두 개발 서버를 함께 종료합니다.
 
 관리자 화면은 사용자 회원가입과 별도의 로그인입니다. 개발 서버 실행 후 [관리자 목록](http://localhost:3000/admin)에 접속하면 로그인 화면으로 이동합니다. 개발용 기본 아이디는 `admin`, 비밀번호는 `admin1234`입니다. IP 제한은 아직 적용하지 않았습니다.
 
@@ -154,28 +193,31 @@ npm run dev
 
 - **Docker 개발 컨테이너**에서는 `npm run dev -- --hostname 0.0.0.0`으로 실행합니다. 원격 VS Code에서는 **Ports** 탭에서 3000번을 전달하고 **Open in Browser**를 누릅니다.
 - **Next.js 포트**는 기본 3000이며 사용 중이면 `npm run dev -- --port 3002`로 바꿀 수 있습니다. Next.js가 호출하는 json-server 주소는 기본 `http://127.0.0.1:3001`이며, 외부에서 별도로 실행한 json-server를 사용하려면 Next.js의 서버 환경 변수 `JSON_SERVER_URL`을 지정합니다.
-- **빌드한 결과 실행**은 `npm run build` 후 별도 터미널에서 `npm run dev:db`를 실행한 상태에서 `npm start`를 실행합니다. Docker에서는 `npm start -- --hostname 0.0.0.0`을 사용합니다.
+- **빌드한 결과 실행**은 `npm run build` 후 `npm start`입니다. JSON 모드는 별도 터미널에서 `npm run dev:db`도 실행하고, PostgreSQL 모드는 준비된 DB에 연결합니다. Docker에서는 `npm start -- --hostname 0.0.0.0`을 사용합니다.
 
 ## 변경 내용
 
-| 날짜       | 버전   | 순번 | 내용                                                                        |
-| ---------- | ------ | ---- | --------------------------------------------------------------------------- |
-| 2026-11-26 | `v1`   | 1    | Node.js로 화면과 게시글 API를 제공                                          |
-| 2026-11-27 | `v2`   | 1    | 화면과 서버에 TypeScript 적용 및 게시글 타입 공유                           |
-| 2026-11-27 | `v2`   | 2    | npm으로 의존성 설치와 빌드·실행 명령 관리                                   |
-| 2026-11-27 | `v3`   | 1    | 게시판 화면을 React 컴포넌트로 전환하고 Vite로 빌드                         |
-| 2026-11-27 | `v4`   | 1    | Next.js에서 목록·상세 URL과 게시글 API를 연결                               |
-| 2026-11-27 | `v5`   | 1    | json-server로 게시글을 파일에 저장                                          |
-| 2026-11-27 | `v6.1` | 1    | React Hook Form과 Zod로 글쓰기·수정 폼과 API 입력 검증                      |
-| 2026-11-27 | `v6.2` | 1    | Tailwind CSS 테마와 shadcn/ui 공통 컴포넌트 적용                            |
-| 2026-11-27 | `v6.3` | 1    | URL 기반 제목 검색과 5개 단위 페이징                                        |
-| 2026-11-27 | `v6.4` | 1    | 회원가입·로그인·로그아웃과 작성자 권한 적용                                 |
-| 2026-11-28 | `v7.1` | 1    | bkit으로 개발 과정을 기록하고 읽기 전용 관리자 목록 추가                    |
-| 2026-11-28 | `v7.2` | 1    | 관리자 목록에 MUI와 번호형 페이징 적용                                      |
-| 2026-11-28 | `v7.3` | 1    | 작성자 필터·열 정렬과 조건별 조회 캐시 추가                                 |
-| 2026-11-30 | `v7.4` | 1    | FO 병합과 관리자 화면·API의 서버 권한 검사                                  |
-| 2026-12-02 | `v8`   | 1    | FO 인증·목록·상세와 BO split 로그인·반응형 셸·운영 상세 개선                |
-| 2026-12-02 | `v8`   | 2    | 공통 Card·PageShell·StatusPage와 모바일 표 가독성 개선, 숨김·복구 회귀 검증 |
+| 날짜       | 버전      | 순번 | 내용                                                                        |
+| ---------- | --------- | ---- | --------------------------------------------------------------------------- |
+| 2026-11-26 | `v1`      | 1    | Node.js로 화면과 게시글 API를 제공                                          |
+| 2026-11-27 | `v2`      | 1    | 화면과 서버에 TypeScript 적용 및 게시글 타입 공유                           |
+| 2026-11-27 | `v2`      | 2    | npm으로 의존성 설치와 빌드·실행 명령 관리                                   |
+| 2026-11-27 | `v3`      | 1    | 게시판 화면을 React 컴포넌트로 전환하고 Vite로 빌드                         |
+| 2026-11-27 | `v4`      | 1    | Next.js에서 목록·상세 URL과 게시글 API를 연결                               |
+| 2026-11-27 | `v5`      | 1    | json-server로 게시글을 파일에 저장                                          |
+| 2026-11-27 | `v6.1`    | 1    | React Hook Form과 Zod로 글쓰기·수정 폼과 API 입력 검증                      |
+| 2026-11-27 | `v6.2`    | 1    | Tailwind CSS 테마와 shadcn/ui 공통 컴포넌트 적용                            |
+| 2026-11-27 | `v6.3`    | 1    | URL 기반 제목 검색과 5개 단위 페이징                                        |
+| 2026-11-27 | `v6.4`    | 1    | 회원가입·로그인·로그아웃과 작성자 권한 적용                                 |
+| 2026-11-28 | `v7.1`    | 1    | bkit으로 개발 과정을 기록하고 읽기 전용 관리자 목록 추가                    |
+| 2026-11-28 | `v7.2`    | 1    | 관리자 목록에 MUI와 번호형 페이징 적용                                      |
+| 2026-11-28 | `v7.3`    | 1    | 작성자 필터·열 정렬과 조건별 조회 캐시 추가                                 |
+| 2026-11-30 | `v7.4`    | 1    | FO 병합과 관리자 화면·API의 서버 권한 검사                                  |
+| 2026-12-02 | `v8`      | 1    | FO 인증·목록·상세와 BO split 로그인·반응형 셸·운영 상세 개선                |
+| 2026-12-02 | `v8`      | 2    | 공통 Card·PageShell·StatusPage와 모바일 표 가독성 개선, 숨김·복구 회귀 검증 |
+| 2026-12-03 | `v9~v9.9` | 1    | Prisma/Supabase 전환·관리자 갱신·테스트 계층·공통 조회/인증 구조            |
+| 2026-12-03 | `v9.9.1`  | 1    | 신규 개발자용 목록/API 샘플과 단위·화면 테스트                              |
+| 2026-12-03 | `v9.9.2`  | 1    | README 현재 버전·기술 스택·폴더 구조·저장 모드와 계층 역할 대조             |
 
 ## 학습 로드맵
 
@@ -246,11 +288,11 @@ DB 테스트에는 실제 Chromium → API → Prisma → PostgreSQL의 가입·
 
 ## 후속 계획
 
-| 버전 제안 | 범위                                  | 완료 기준                                                |
-| --------- | ------------------------------------- | -------------------------------------------------------- |
-| v9        | 실제 DB 및 회원·세션·운영 이력 영속화 | 마이그레이션·데이터 보존·동시 변경·실제 DB 통합 테스트   |
-| v10       | 개발/운영 환경 분리와 외부 접속 배포  | HTTPS·비밀 관리·백업/복구·외부 사용자 핵심 흐름 검증     |
-| v11       | 테스트 체계 정리                      | v9.7 테스트 계층 기반 CI·검사 대상 확대, Playwright 유지 |
+| 버전 제안      | 범위                                  | 완료 기준                                                   |
+| -------------- | ------------------------------------- | ----------------------------------------------------------- |
+| v9 (완료 이력) | 실제 DB 및 회원·세션·운영 이력 영속화 | 기존 완료 기록은 위 v9.6 절, 테스트·재사용 보완은 v9.7~v9.9 |
+| v10            | 개발/운영 환경 분리와 외부 접속 배포  | HTTPS·비밀 관리·백업/복구·외부 사용자 핵심 흐름 검증        |
+| v11            | 테스트 체계 정리                      | v9.7 테스트 계층 기반 CI·검사 대상 확대, Playwright 유지    |
 
 **추가 확정한 연결 학습 순서**: ① Prisma + Supabase의 PostgreSQL → ② Java + Spring Boot + PostgreSQL API 서버 → ③ Docker의 PostgreSQL + NestJS API 서버. 1단계가 성공해도 2·3단계는 후속 요구로 유지합니다. 1단계는 실제 Supabase 연결·이관을 검증했고 2·3단계는 미착수입니다. 현재 인증은 유지하고, 후속 API 연결 방식과 DB 공유 여부는 각 단계에서 설계합니다. 기존 배포·테스트 계획도 유지하며 후속 단계의 버전 번호와 세부 배치는 미정입니다. [상세 로드맵](docs/notes.md#후속-계획과-작업-기준)을 확인합니다.
 
