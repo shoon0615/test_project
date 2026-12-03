@@ -8,6 +8,7 @@ import {
 import { noStoreJson as postJson } from '@/common/server/json-response'
 import { readJsonInput } from '@/common/server/read-json-input'
 import { acceptsWriteOrigin, isSecureRequest } from '@/common/server/request-origin'
+import { checkAuthLimit } from '@/domain/auth/server/request-limit'
 
 export async function POST(request: Request, { params }: { params: Promise<{ action: string }> }) {
   if (!acceptsWriteOrigin(request)) return postJson({ error: '요청 출처를 확인해 주세요.' }, 403)
@@ -29,11 +30,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     const signup = signupSchema.safeParse(input.data)
     if (!signup.success)
       return postJson({ error: '아이디, 비밀번호, 표시 이름 형식을 확인해 주세요.' }, 400)
+    const limited = await checkAuthLimit(request, 'signup', signup.data.username)
+    if (limited) return limited
     member = await registerMember(signup.data)
   } else {
     const credentials = credentialsSchema.safeParse(input.data)
     if (!credentials.success)
       return postJson({ error: '아이디와 비밀번호 형식을 확인해 주세요.' }, 400)
+    const limited = await checkAuthLimit(request, 'login', credentials.data.username)
+    if (limited) return limited
     member = await authenticateMember(credentials.data)
   }
   if (!member) {

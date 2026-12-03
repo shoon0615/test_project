@@ -95,3 +95,11 @@ model ImportBatch {
   counts      Json
   @@schema("board")
 }
+
+model RequestLimit {
+  key       String @id @db.VarChar(128)
+  attempts  Int
+  expiresAt DateTime @db.Timestamptz(3)
+  @@index([expiresAt])
+  @@schema("board")
+}

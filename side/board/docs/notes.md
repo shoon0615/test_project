@@ -23,6 +23,24 @@
 
 ## 버전별 작업 기록
 
+### v10.5 · main 운영 / dev 개발 흐름 정리
+
+사용자가 main=운영, dev=개발 통합을 확정했습니다. dev는 Create a merge commit으로 상세 이력을 보존하고, main은 Squash and merge로 배포 단위 한 커밋을 남깁니다. main의 운영 커밋은 dev로 다시 병합해 다음 배포 기준점을 맞춥니다. [브랜치와 CI 안내](releases/ci-guide.md)에 이유와 절차를 기록했습니다.
+
+Vercel은 이미 main을 추적하므로 이 설정을 유지합니다. 기존 main→dev→side-fo-ui의 다른 학습 예제/커밋도 보존하며 배포 root는 side/board로 고정합니다. CI의 main/dev 실행 조건과 PR 경로 필터를 정리했습니다. 중단된 관리자 운영 검증은 실제 MUI 비밀번호 라벨에 맞게 검증 선택자를 보완했습니다. 운영 Playwright에서 관리자 로그인·검색·페이지 보정·숨김·복구·로그아웃 및 회원·게시글 흐름이 모두 통과했고 임시 데이터를 정리했습니다. 출시 태그는 `board-v10.0.0`을 사용하며 [GitHub Release](https://github.com/shoon0615/test_project/releases/tag/board-v10.0.0)가 최종 main 커밋과 실제 발행 상태를 기록합니다. 저장소 문서는 승격 전 확인한 사실과 절차를 보존하고, 발행 시점/커밋은 Release와 Git graph로 추적합니다.
+
+### v10.4 · 운영 전체 검증과 기본 운영 준비
+
+사용자 지시에 따라 남은 v10 작업은 `feature/side-release-v10` 하나에서 진행하며, 전체 완료 전에는 통합 브랜치에 병합하지 않습니다. 기존 v10.1~v10.3 병합 이력은 보존합니다.
+
+운영 Playwright에서 회원 가입·글 작성/수정·새로고침 후 세션 유지·타인 글 변경 차단·로그아웃/재로그인·삭제를 확인했습니다. 무작위 검증 계정과 글만 생성하고 정리했습니다. 관리자 흐름은 운영 자격 증명의 로컬 설정을 기다리고 있습니다. 재실행 명령은 `npm run verify:deployment -- https://side-board.vercel.app`입니다.
+
+인증 반복 요청 제한을 PostgreSQL 원자적 upsert로 공동 집계합니다. 429/Retry-After, 장애 시 503, 개발 모드 메모리 저장을 테스트했습니다. 새 `RequestLimit` 테이블은 추가 migration이며 기존 데이터는 변경하지 않습니다. `GET /api/health`는 DB SELECT 1과 비밀 없는 오류 ID를 제공합니다. `db:prune`은 만료 제한 행도 정리합니다. 추가 migration을 운영 Supabase에 적용하고 앱 역할의 검증 행 생성·삭제로 권한을 확인했습니다. `c16ab96d`를 Production 배포했습니다.
+
+[운영·복구 안내](releases/operations-guide.md)에 상태 확인, 백업·격리 복원, 앱 롤백과 DB 복원의 차이를 기록했습니다. CI에는 임시 DB의 pg_dump→별도 DB 복원 검사를 추가했습니다. 운영 백업 예약과 외부 알림을 자동 설정했다는 뜻은 아닙니다. 로컬 타입·lint·Vitest 63개, 최소 권한 역할의 두 연결 동시 제한, 임시 DB 백업→별도 컨테이너 복원 검증이 통과했습니다. 동시 요청의 재시도 시간 계산과 PostgreSQL 초기화 준비 대기를 실제 실패 테스트로 확인해 수정했습니다. [전체 CI](https://github.com/shoon0615/test_project/actions/runs/47079813239)가 타입·lint·빌드와 Vitest 63·HTTP 4·Playwright 25·DB 13개(총 105개), 격리 복원을 모두 통과했습니다. 별도 코드 검토에서 Important/Critical은 없었습니다.
+
+운영 배포 `dpl_HeVCqh1vNggv4rpvfMD2XHX5wnyG`는 READY입니다. 일반 HTTP로 health 200/no-store, 회원·관리자 각각 10회 후 429/Retry-After를 확인했습니다. 배포 후 회원·게시글 브라우저 회귀도 재통과했고 임시 데이터를 정리했습니다. 해당 배포의 error/fatal 로그는 확인 시점에 없었습니다. 관리자 실로그인과 운영 브랜치 추적 확인이 남아 있어 최종 병합·Release는 하지 않았습니다. 운영 검증 스크립트의 PENDING/종료 코드 제한은 [중간 검토](03-analysis/board-release.analysis.md)에 기록했습니다.
+
 ### v10.3 · 배포 프로젝트와 CA 연결 준비
 
 Vercel GitHub 앱 접근 허용 후 `side-board` 프로젝트를 생성했습니다. `side/board` root, Node 22, 서울 함수 지역, Preview 자동 배포 중지를 적용했습니다. [설정 안내](releases/deploy-guide.md)에 운영 브랜치와 Production 전용 환경 변수를 정리했습니다.

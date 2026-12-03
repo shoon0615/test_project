@@ -57,7 +57,8 @@
     "test:sample": "vitest run .sample.test",
     "test:fast": "vitest run",
     "test:watch": "vitest",
-    "test:all": "npm run typecheck:test && npm run lint && npm test && npm run test:browser"
+    "test:all": "npm run typecheck:test && npm run lint && npm test && npm run test:browser",
+    "verify:deployment": "node --conditions=react-server --import tsx scripts/verify-deployment.ts"
   },
   "private": true,
   "dependencies": {

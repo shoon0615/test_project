@@ -86,7 +86,8 @@ export function createAuthRepository(db: PrismaClient) {
       const now = new Date()
       return db.$transaction([
         db.memberSession.deleteMany({ where: { expiresAt: { lte: now } } }),
-        db.adminSession.deleteMany({ where: { expiresAt: { lte: now } } })
+        db.adminSession.deleteMany({ where: { expiresAt: { lte: now } } }),
+        db.requestLimit.deleteMany({ where: { expiresAt: { lte: now } } })
       ])
     }
   }

@@ -3,6 +3,8 @@
   "compilerOptions": { "incremental": false },
   "include": [
     "tests/unit/**/*.ts",
+    "scripts/**/*.ts",
+    "tests/*.integration.ts",
     "tests/component/**/*.tsx",
     "tests/support/**/*.ts",
     "tests/support/**/*.tsx",

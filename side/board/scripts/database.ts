@@ -58,7 +58,8 @@ async function main() {
       console.log(
         JSON.stringify({
           removedMemberSessions: result[0].count,
-          removedAdminSessions: result[1].count
+          removedAdminSessions: result[1].count,
+          removedRequestLimits: result[2].count
         })
       )
     } else if (command === 'check') {
