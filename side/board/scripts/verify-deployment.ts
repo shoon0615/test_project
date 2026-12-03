@@ -87,9 +87,10 @@ try {
   console.log('PASS: 가입·작성·수정·새로고침·세션 유지·타인 변경 차단')
 
   if (process.env.BOARD_ADMIN_USER && process.env.BOARD_ADMIN_PASSWORD) {
+    stage = 'admin login and moderation'
     await page.goto('/admin/login')
     await page.getByLabel('관리자 아이디').fill(process.env.BOARD_ADMIN_USER)
-    await page.getByLabel('비밀번호', { exact: true }).fill(process.env.BOARD_ADMIN_PASSWORD)
+    await page.getByLabel('비밀번호').fill(process.env.BOARD_ADMIN_PASSWORD)
     await page.getByRole('button', { name: '로그인', exact: true }).click()
     await expect(page.getByRole('heading', { name: '관리자 게시글 목록' })).toBeVisible()
     const filtered = await page.request.get('/api/admin/posts?q=' + marker + '&page=999')

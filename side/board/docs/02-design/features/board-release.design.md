@@ -26,3 +26,7 @@
 - GET /api/health는 PostgreSQL의 SELECT 1을 확인하고 캐시하지 않습니다. DB 장애는 503과 임의 요청 ID로 연결하며, 로그에는 원본 예외/연결 주소를 넣지 않습니다. JSON 모드에서는 프로세스 응답만 확인합니다.
 - 테스트 DB 백업은 기존 임시 Docker DB를 pg_dump하고 별도 컨테이너로 복원해 검증합니다. 운영 DB 복원이나 운영 migration의 자동 되돌리기는 실행하지 않습니다.
 - 실행 순서는 로컬 TDD·격리 DB·CI → 단일 v10 브랜치의 최종 검토 → 운영 additive migration → 검증된 커밋 배포·확인 → 마지막 통합 병합입니다. 운영 관리자 검증에는 사용자 로컬 자격 증명 설정이 필요합니다.
+
+## 최종 Git/배포 흐름
+
+사용자 확정: main은 운영(squash merge), dev는 개발 통합(merge commit)입니다. 배포 root는 계속 side/board이며 Production 추적은 main입니다. dev CI 성공 후 main으로 승격하고, main squash 후 dev로 back-merge해 다음 릴리스의 공통 기준점을 유지합니다. 현재 작업 폴더의 사용자 db.json/외부 bkit 변경은 별도 worktree를 사용해 보존합니다.

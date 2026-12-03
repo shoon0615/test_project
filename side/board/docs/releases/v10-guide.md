@@ -4,13 +4,13 @@
 
 ## 진행 상태
 
-| 단계  | 작업                               | 상태                               |
-| ----- | ---------------------------------- | ---------------------------------- |
-| v10.1 | Issues·PR 템플릿·Wiki 진입점       | 완료 · Issue #4                    |
-| v10.2 | GitHub Actions·운영 빌드·회귀 검사 | 완료 · Issue #5                    |
-| v10.3 | Vercel + Supabase 배포             | 배포·DB 조회 확인 · CRUD 검증 남음 |
-| v10.4 | 로그인 제한·오류 확인·백업/복구    | 기본 운영 기능 배포·검증 완료      |
-| v10.5 | 문서 점검·태그·Release             | 예정                               |
+| 단계  | 작업                               | 상태                          |
+| ----- | ---------------------------------- | ----------------------------- |
+| v10.1 | Issues·PR 템플릿·Wiki 진입점       | 완료 · Issue #4               |
+| v10.2 | GitHub Actions·운영 빌드·회귀 검사 | 완료 · Issue #5               |
+| v10.3 | Vercel + Supabase 배포             | 운영 전체 검증 완료           |
+| v10.4 | 로그인 제한·오류 확인·백업/복구    | 기본 운영 기능 배포·검증 완료 |
+| v10.5 | 문서 점검·태그·Release             | 예정                          |
 
 ## 등록할 작업과 완료 조건
 
@@ -32,17 +32,17 @@
 
 ### v10.3 · 배포
 
-[배포 설정 안내](deploy-guide.md) · Vercel `side-board` 프로젝트를 만들고 저장소·root·Node 22·서울 지역을 설정했습니다. Production 변수 5개 등록과 실제 DB 조회를 확인했습니다. 운영 회원·게시글 브라우저 검증은 통과했습니다. 운영 브랜치 자동 추적 설정과 관리자 변경 흐름은 추가 확인이 필요합니다.
+[배포 설정 안내](deploy-guide.md) · Vercel `side-board` 프로젝트를 만들고 저장소·root·Node 22·서울 지역을 설정했습니다. Production 변수 5개 등록과 실제 DB 조회를 확인했습니다. 운영 회원·게시글 브라우저 검증은 통과했습니다. Production은 main을 추적합니다. 실제 관리자 변경 흐름까지 확인했고 dev/main 승격을 진행합니다.
 
 - [x] root=`side/board` 명시
-- [ ] 자동 Production 추적 브랜치=`feature/side-fo-ui` 확인
+- [x] 자동 Production 추적 브랜치=`main` 확인(사용자 대시보드 확인)
 - [x] `BOARD_STORAGE=postgres`·운영 DB·TLS 연결 확인. 관리자 변수 등록 확인(실제 로그인은 미검증)
 - [x] Preview 자동 배포 중지, 운영 DB 변수는 Production에만 적용
 - [x] 실제 운영 브라우저에서 회원·게시글 CRUD·세션 유지·타인 변경 차단 확인
-- [ ] 운영 관리자 로그인·검색/페이징·숨김/복구 확인
+- [x] 운영 관리자 로그인·검색/페이징·숨김/복구 확인
 - [x] URL·배포 커밋·확인 결과 기록
 
-운영 URL: https://side-board.vercel.app · 현재 배포 커밋 `c16ab96d` · 배포 ID `dpl_HeVCqh1vNggv4rpvfMD2XHX5wnyG` (`READY`). 일반 HTTP 요청으로 홈 200, 게시글 API 200(18개), 비로그인 관리자 API 401을 확인했습니다. 확인 직후 해당 배포의 error/fatal 로그는 조회되지 않았습니다. 회원/관리자 CRUD 전체 검증 완료를 뜻하지 않습니다.
+운영 URL: https://side-board.vercel.app · 현재 배포 커밋 `c16ab96d` · 배포 ID `dpl_HeVCqh1vNggv4rpvfMD2XHX5wnyG` (`READY`). 일반 HTTP 요청으로 홈 200, 게시글 API 200(18개), 비로그인 관리자 API 401을 확인했습니다. 확인 직후 해당 배포의 error/fatal 로그는 조회되지 않았습니다. 이후 운영 Playwright로 관리자 로그인·검색·페이지 보정·숨김/복구·로그아웃과 회원/게시글 전체 흐름까지 확인하고 임시 데이터를 정리했습니다.
 
 ### v10.4 · 운영
 
@@ -70,6 +70,6 @@
 
 ## Git 작업 흐름
 
-Issue → `feature/side-release-v10` 하나에서 세부 버전별 구현·검증·커밋·push → v10 전체 완료 후 `feature/side-fo-ui`에 한 번만 no-ff 병합 → push → 브랜치 정리 순서입니다. 기존 v10.1~v10.3 병합 이력은 유지합니다. PR을 사용할 때는 저장소의 `board.md` 템플릿을 선택합니다. GitHub의 Issue 자동 종료는 기본 브랜치 병합 조건에 영향을 받으므로 현재 통합 브랜치의 완료 상태를 직접 확인합니다.
+Issue → `feature/side-release-v10` 하나에서 세부 버전별 구현·검증·커밋·push → v10 전체 완료 후 기존 `feature/side-fo-ui`에 한 번만 no-ff 병합 → dev에 merge commit → main에 squash merge → main을 dev로 동기화 순서입니다. 이후 작업 브랜치는 dev에서 파생합니다. 기존 v10.1~v10.3 병합 이력은 유지합니다. PR을 사용할 때는 저장소의 `board.md` 템플릿을 선택합니다. GitHub의 Issue 자동 종료는 기본 브랜치 병합 조건에 영향을 받으므로 현재 통합 브랜치의 완료 상태를 직접 확인합니다.
 
 Spring Boot + PostgreSQL, 이어서 Docker PostgreSQL + NestJS는 첫 배포 이후의 후속 학습으로 유지합니다. 이번 Docker DB 테스트가 이 후속 단계를 완료한 뜻은 아닙니다.

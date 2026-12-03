@@ -2,15 +2,13 @@ name: Board CI
 
 on:
   push:
-    branches: ["feature/side-*"]
+    branches: ["main", "dev", "feature/side-*"]
     paths:
       - "side/board/**"
       - ".github/workflows/board-ci.yml"
   pull_request:
-    branches: ["feature/side-fo-ui"]
-    paths:
-      - "side/board/**"
-      - ".github/workflows/board-ci.yml"
+    # 필수 검사로 사용할 PR은 경로 필터로 건너뛰지 않습니다.
+    branches: ["main", "dev"]
 
 permissions:
   contents: read

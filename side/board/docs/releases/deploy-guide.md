@@ -4,16 +4,16 @@
 
 ## 배포 대상
 
-| 항목                 | 설정                                            |
-| -------------------- | ----------------------------------------------- |
-| Vercel 팀 / 프로젝트 | `shoon0615s-projects` / `side-board`            |
-| 저장소 / 운영 브랜치 | `shoon0615/test_project` / `feature/side-fo-ui` |
-| Root Directory       | `side/board`                                    |
-| Framework / Node     | Next.js / 22.x                                  |
-| 설치 / 빌드          | `npm ci` / `npm run build`                      |
-| 함수 지역            | 서울 `icn1`                                     |
+| 항목                 | 설정                                 |
+| -------------------- | ------------------------------------ |
+| Vercel 팀 / 프로젝트 | `shoon0615s-projects` / `side-board` |
+| 저장소 / 운영 브랜치 | `shoon0615/test_project` / `main`    |
+| Root Directory       | `side/board`                         |
+| Framework / Node     | Next.js / 22.x                       |
+| 설치 / 빌드          | `npm ci` / `npm run build`           |
+| 함수 지역            | 서울 `icn1`                          |
 
-처음에는 Preview 자동 배포를 끕니다. 별도 테스트 DB를 준비하기 전에는 Preview에 운영 DB 값을 복사하지 않습니다. Production 브랜치는 Settings → Environments → Production → Branch Tracking에서 확인합니다. 저장소의 기본 `main`과 다릅니다.
+처음에는 Preview 자동 배포를 끕니다. 별도 테스트 DB를 준비하기 전에는 Preview에 운영 DB 값을 복사하지 않습니다. Production 브랜치는 Settings → Environments → Production → Branch Tracking에서 확인합니다. 운영은 `main`, 개발 통합은 `dev`로 사용합니다.
 
 ## Production 환경 변수
 

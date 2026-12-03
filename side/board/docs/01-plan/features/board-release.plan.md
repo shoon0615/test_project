@@ -23,3 +23,7 @@
 ## 남은 v10 작업의 확정 흐름
 
 사용자 수정 지시: v10.1~v10.3의 기존 병합 이력은 보존하되, 남은 변경은 `feature/side-release-v10` 하나에서 세부 버전별로 커밋·push합니다. v10 전체 완료 전 통합 브랜치에 중간 병합하지 않습니다. 검증 → 운영 준비 → 문서/Release 준비 → 최종 no-ff 병합 순서입니다.
+
+## 운영·개발 브랜치 전환 (최종 사용자 지시)
+
+main=운영, dev=개발 통합으로 확정합니다. dev에는 Create a merge commit, main에는 Squash and merge를 사용합니다. 기존 main→dev→side-fo-ui 이력을 보존해 v10 최종 병합 후 side-fo-ui→dev→main으로 승격하고, main의 squash 커밋을 dev에 merge commit으로 다시 동기화합니다. 기존 사용자 dev 커밋은 보존합니다. CI는 main/dev push와 PR을 지원하고 Vercel의 Production 추적 main은 유지합니다. 자세한 절차는 releases/ci-guide.md에 기록합니다.
