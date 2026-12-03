@@ -5,6 +5,8 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { cookies } from 'next/headers'
 import { getServerConfig } from '@/config/server'
+import { getDatabase, postgresEnabled } from '@/domain/database'
+import { createAuthRepository } from './postgres-auth'
 
 const cookieName = 'board_admin_session'
 const sessionSeconds = 8 * 60 * 60
@@ -17,8 +19,13 @@ function sessionPath(token: string | undefined) {
 
 /** FO 회원과 무관한 관리자 세션을 확인합니다. */
 async function readAdminSession(): Promise<{ username?: string } | null> {
-  const path = sessionPath((await cookies()).get(cookieName)?.value)
+  const token = (await cookies()).get(cookieName)?.value
+  const path = sessionPath(token)
   if (!path) return null
+  if (postgresEnabled())
+    return createAuthRepository(getDatabase()).adminSession(
+      createHash('sha256').update(token!).digest('hex')
+    )
   try {
     const session = JSON.parse(await readFile(path, 'utf8')) as {
       expiresAt: number
@@ -60,18 +67,28 @@ export async function startAdminSession(secure: boolean, username: string) {
   const token = randomBytes(32).toString('hex')
   const path = sessionPath(token)
   if (!path) throw new Error('관리자 세션을 생성하지 못했습니다.')
-  await mkdir(sessionDir(), { recursive: true, mode: 0o700 })
-  await writeFile(
-    path,
-    JSON.stringify({ expiresAt: Date.now() + sessionSeconds * 1000, username }),
-    {
-      flag: 'wx',
-      mode: 0o600
-    }
-  )
+  if (!postgresEnabled()) {
+    await mkdir(sessionDir(), { recursive: true, mode: 0o700 })
+    await writeFile(
+      path,
+      JSON.stringify({ expiresAt: Date.now() + sessionSeconds * 1000, username }),
+      {
+        flag: 'wx',
+        mode: 0o600
+      }
+    )
+  }
   const store = await cookies()
   const previous = sessionPath(store.get(cookieName)?.value)
-  if (previous) await rm(previous, { force: true })
+  if (postgresEnabled()) {
+    const oldToken = store.get(cookieName)?.value
+    await createAuthRepository(getDatabase()).startAdminSession(
+      createHash('sha256').update(token).digest('hex'),
+      username,
+      new Date(Date.now() + sessionSeconds * 1000),
+      previous && oldToken ? createHash('sha256').update(oldToken).digest('hex') : undefined
+    )
+  } else if (previous) await rm(previous, { force: true })
   store.set(cookieName, token, {
     httpOnly: true,
     secure,
@@ -84,6 +101,12 @@ export async function startAdminSession(secure: boolean, username: string) {
 export async function endAdminSession() {
   const store = await cookies()
   const path = sessionPath(store.get(cookieName)?.value)
-  if (path) await rm(path, { force: true })
+  if (path) {
+    if (postgresEnabled())
+      await createAuthRepository(getDatabase()).deleteAdminSession(
+        createHash('sha256').update(store.get(cookieName)!.value).digest('hex')
+      )
+    else await rm(path, { force: true })
+  }
   store.delete(cookieName)
 }

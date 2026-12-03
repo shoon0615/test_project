@@ -34,7 +34,7 @@ test('Next.js 게시판 화면과 게시글 CRUD', { timeout: 20_000 }, async (t
   const storageUrl = `http://127.0.0.1:${port}`
   const server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-H', '127.0.0.1', '-p', '0'], {
     cwd: new URL('.', import.meta.url),
-    env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1', JSON_SERVER_URL: storageUrl, BOARD_AUTH_DIR: join(tempDir, 'auth'), BOARD_ADMIN_AUTH_DIR: join(tempDir, 'admin-auth'), BOARD_ADMIN_USER: 'admin', BOARD_ADMIN_PASSWORD: adminPassword },
+    env: { ...process.env, BOARD_STORAGE: 'json', NEXT_TELEMETRY_DISABLED: '1', JSON_SERVER_URL: storageUrl, BOARD_AUTH_DIR: join(tempDir, 'auth'), BOARD_ADMIN_AUTH_DIR: join(tempDir, 'admin-auth'), BOARD_ADMIN_USER: 'admin', BOARD_ADMIN_PASSWORD: adminPassword },
   })
   t.after(() => server.kill())
   server.stderr.pipe(process.stderr)

@@ -9,3 +9,7 @@ test-results
 playwright-report
 db.json
 docs/.pdca-status.json
+src/generated
+.board-backups
+
+.certs

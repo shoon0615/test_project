@@ -9,6 +9,8 @@ import {
   type PostAuthor
 } from '@/domain/posts/model'
 import { getServerConfig } from '@/config/server'
+import { getDatabase, postgresEnabled } from '@/domain/database'
+import { createPostRepository } from './postgres-repository'
 
 async function requestPosts(path: string, options?: RequestInit): Promise<Response> {
   const baseUrl = getServerConfig().storageUrl
@@ -38,6 +40,9 @@ async function requestPost(id: string, options?: RequestInit): Promise<Response 
 }
 
 export async function listStoredPosts(): Promise<StoredPost[]> {
+  if (postgresEnabled()) {
+    throw new Error('DB 운영 목록은 페이지 조회를 사용해야 합니다.')
+  }
   const response = await requestPosts('')
   requireSuccess(response)
   const posts = storedPostSchema.array().parse(await response.json())
@@ -46,12 +51,26 @@ export async function listStoredPosts(): Promise<StoredPost[]> {
 
 /** FO에는 공개 글의 기존 계약만 반환해 운영 정보 유출을 방지합니다. */
 export async function listPosts(): Promise<Post[]> {
+  if (postgresEnabled()) return createPostRepository(getDatabase()).list()
   return (await listStoredPosts())
     .filter((post) => post.visibility === 'public')
     .map((post) => postSchema.parse(post))
 }
 
 export async function listPostPage(query: string, pageParam?: string) {
+  if (postgresEnabled()) {
+    const result = await createPostRepository(getDatabase()).page({
+      q: query.trim(),
+      page: pageParam && /^\d+$/.test(pageParam) ? Number(pageParam) : 1
+    })
+    return {
+      posts: result.posts,
+      page: result.page,
+      pageSize: 5,
+      totalPosts: result.total,
+      totalPages: result.totalPages
+    }
+  }
   const search = query.trim().toLowerCase()
   const pageSize = 5
   const matches = (await listPosts())
@@ -67,11 +86,13 @@ export async function listPostPage(query: string, pageParam?: string) {
 }
 
 export async function findPost(id: string): Promise<Post | undefined> {
+  if (postgresEnabled()) return createPostRepository(getDatabase()).find(id)
   const post = await findStoredPost(id)
   return post?.visibility === 'public' ? postSchema.parse(post) : undefined
 }
 
 export async function findStoredPost(id: string): Promise<StoredPost | undefined> {
+  if (postgresEnabled()) return createPostRepository(getDatabase()).findStored(id)
   const response = await requestPost(id)
   return response ? storedPostSchema.parse(await response.json()) : undefined
 }
@@ -104,6 +125,7 @@ export async function withPostLock<Result>(
 }
 
 export async function createPost(input: PostInput, author: PostAuthor): Promise<Post> {
+  if (postgresEnabled()) return createPostRepository(getDatabase()).create(input, author)
   const post = {
     id: randomUUID(),
     ...input,
@@ -116,7 +138,12 @@ export async function createPost(input: PostInput, author: PostAuthor): Promise<
   return postSchema.parse(await response.json())
 }
 
-export async function updatePost(id: string, input: PostInput): Promise<Post | undefined> {
+export async function updatePost(
+  id: string,
+  input: PostInput,
+  memberId: string
+): Promise<Post | undefined> {
+  if (postgresEnabled()) return createPostRepository(getDatabase()).update(id, input, memberId)
   return withPostLock(id, async () => {
     if (!(await findPost(id))) return undefined
     const response = await requestPost(id, jsonBody('PATCH', input))
@@ -124,7 +151,8 @@ export async function updatePost(id: string, input: PostInput): Promise<Post | u
   })
 }
 
-export async function removePost(id: string): Promise<boolean> {
+export async function removePost(id: string, memberId: string): Promise<boolean> {
+  if (postgresEnabled()) return createPostRepository(getDatabase()).remove(id, memberId)
   return withPostLock(id, async () => {
     if (!(await findPost(id))) return false
     const response = await requestPost(id, { method: 'DELETE' })

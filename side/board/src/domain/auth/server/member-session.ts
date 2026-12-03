@@ -5,6 +5,8 @@ import { dirname, join } from 'node:path'
 import { cookies } from 'next/headers'
 import type { Credentials, SignupInput, Member } from '@/domain/auth/model'
 import { getServerConfig } from '@/config/server'
+import { getDatabase, postgresEnabled } from '@/domain/database'
+import { createAuthRepository } from './postgres-auth'
 
 type Account = Member & { salt: string; passwordHash: string }
 type Session = { member: Member; expiresAt: number }
@@ -61,19 +63,29 @@ export async function registerMember({
   displayName
 }: SignupInput): Promise<Member | null> {
   const path = storagePath('accounts', username.toLowerCase())
-  if (await readRecord<Account>(path)) return null
+  if (!postgresEnabled() && (await readRecord<Account>(path))) return null
 
   const member = { id: randomUUID(), displayName }
   const salt = randomBytes(16).toString('hex')
   const passwordHash = (await hashPassword(password, salt)).toString('hex')
-  return (await insertRecord(path, { ...member, salt, passwordHash })) ? member : null
+  const inserted = postgresEnabled()
+    ? await createAuthRepository(getDatabase()).insertAccount({
+        ...member,
+        username,
+        salt,
+        passwordHash
+      })
+    : await insertRecord(path, { ...member, salt, passwordHash })
+  return inserted ? member : null
 }
 
 export async function authenticateMember({
   username,
   password
 }: Credentials): Promise<Member | null> {
-  const account = await readRecord<Account>(storagePath('accounts', username.toLowerCase()))
+  const account = postgresEnabled()
+    ? await createAuthRepository(getDatabase()).account(username)
+    : await readRecord<Account>(storagePath('accounts', username.toLowerCase()))
   const key = await hashPassword(password, account?.salt ?? '00000000000000000000000000000000')
   const expected = Buffer.from(account?.passwordHash ?? '00'.repeat(64), 'hex')
   if (!timingSafeEqual(key, expected) || !account) return null
@@ -88,8 +100,13 @@ function sessionPath(token: string | undefined) {
 
 export async function currentMember(): Promise<Member | null> {
   const cookieStore = await cookies()
-  const path = sessionPath(cookieStore.get(cookieName)?.value)
+  const token = cookieStore.get(cookieName)?.value
+  const path = sessionPath(token)
   if (!path) return null
+  if (postgresEnabled())
+    return createAuthRepository(getDatabase()).memberSession(
+      createHash('sha256').update(token!).digest('hex')
+    )
 
   const session = await readRecord<Session>(path)
   if (!session) return null
@@ -105,11 +122,21 @@ export async function startSession(member: Member, secure: boolean) {
   const token = randomBytes(32).toString('hex')
   const session = { member, expiresAt: Date.now() + sessionSeconds * 1000 }
   const path = sessionPath(token)
-  if (!path || !(await insertRecord(path, session))) throw new Error('세션을 생성하지 못했습니다.')
+  if (!path) throw new Error('세션을 생성하지 못했습니다.')
+  if (!postgresEnabled() && !(await insertRecord(path, session)))
+    throw new Error('세션을 생성하지 못했습니다.')
 
   const cookieStore = await cookies()
   const previous = sessionPath(cookieStore.get(cookieName)?.value)
-  if (previous) await rm(previous, { force: true })
+  if (postgresEnabled()) {
+    const oldToken = cookieStore.get(cookieName)?.value
+    await createAuthRepository(getDatabase()).startMemberSession(
+      createHash('sha256').update(token).digest('hex'),
+      member.id,
+      new Date(session.expiresAt),
+      previous && oldToken ? createHash('sha256').update(oldToken).digest('hex') : undefined
+    )
+  } else if (previous) await rm(previous, { force: true })
   cookieStore.set(cookieName, token, {
     httpOnly: true,
     secure,
@@ -122,6 +149,12 @@ export async function startSession(member: Member, secure: boolean) {
 export async function endSession() {
   const cookieStore = await cookies()
   const path = sessionPath(cookieStore.get(cookieName)?.value)
-  if (path) await rm(path, { force: true })
+  if (path) {
+    if (postgresEnabled())
+      await createAuthRepository(getDatabase()).deleteMemberSession(
+        createHash('sha256').update(cookieStore.get(cookieName)!.value).digest('hex')
+      )
+    else await rm(path, { force: true })
+  }
   cookieStore.delete(cookieName)
 }

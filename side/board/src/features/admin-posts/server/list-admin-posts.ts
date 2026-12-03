@@ -2,8 +2,26 @@ import 'server-only'
 import type { Conditions, Result } from '../model'
 import { formatPostDate } from '@/domain/posts/format-date'
 import { listStoredPosts } from '@/domain/posts/server/repository'
+import { getDatabase, postgresEnabled } from '@/domain/database'
+import { createPostRepository } from '@/domain/posts/server/postgres-repository'
 
 export async function listAdminPosts(conditions: Conditions): Promise<Result> {
+  if (postgresEnabled()) {
+    const result = await createPostRepository(getDatabase()).page(conditions, true)
+    return {
+      total: result.total,
+      page: result.page,
+      totalPages: result.totalPages,
+      rows: result.rows.map((post) => ({
+        id: post.id,
+        title: post.title,
+        author: post.authorName?.trim() || '작성자 미지정',
+        createdAt: post.createdAt,
+        dateLabel: formatPostDate(post.createdAt),
+        visibility: post.visibility
+      }))
+    }
+  }
   const posts = (await listStoredPosts())
     .map((post) => {
       const author =

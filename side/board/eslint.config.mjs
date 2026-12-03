@@ -52,7 +52,8 @@ export default defineConfig([
       '.codex/**',
       'test-results/**',
       'playwright-report/**',
-      'next-env.d.ts'
+      'next-env.d.ts',
+      'src/generated/**'
     ]
   },
   ...nextVitals,

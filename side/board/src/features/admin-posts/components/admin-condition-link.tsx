@@ -18,7 +18,7 @@ export function AdminConditionLink({
   ...props
 }: Props) {
   const client = useQueryClient()
-  const { setConditions } = useAdminConditions()
+  const { refreshConditions } = useAdminConditions()
   const prefetch = () => {
     void client.prefetchQuery(adminPostsOptions(conditions))
   }
@@ -47,7 +47,7 @@ export function AdminConditionLink({
         )
           return
         event.preventDefault()
-        void setConditions(conditions)
+        void refreshConditions(conditions)
       }}
     />
   )

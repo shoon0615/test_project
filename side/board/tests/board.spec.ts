@@ -47,7 +47,8 @@ test('hydration·nuqs·prefetch·뒤로 가기·새로고침·로그아웃', asy
   await nextPage.click()
   await expect(page).toHaveURL(/page=2/)
   await expect(page.getByRole('link', { name: '검증 게시글 07', exact: true })).toBeVisible()
-  expect(apiRequests).toHaveLength(count)
+  // 명시적 이동은 prefetch 캐시를 표시하면서 최신 서버 결과도 재검증합니다.
+  await expect.poll(() => apiRequests.length).toBe(count + 1)
   await page.goBack()
   await expect(page.getByRole('link', { name: '검증 게시글 12', exact: true })).toBeVisible()
   await page.getByLabel('제목 검색').fill('게시글 01')
@@ -207,4 +208,42 @@ test('FO 회원가입·지연 로딩 폼·저장 실패 복구·수정·로그�
   await expect(page.getByRole('link', { name: '브라우저 수정 글' })).toHaveCount(0)
   expect((await page.goto(detailUrl))?.status()).toBe(404)
   expect(errors).toEqual([])
+})
+
+test('같은 전체 조건으로 검색해도 서버의 최신 목록을 다시 읽는다', async ({ page }) => {
+  await login(page)
+  await page.route('**/api/admin/posts*', async (route) => {
+    const response = await route.fetch()
+    const data = await response.json()
+    data.rows[0].title = '서버에서 갱신된 전체 목록'
+    await route.fulfill({ response, json: data })
+  })
+  await page.getByRole('button', { name: '검색', exact: true }).click()
+  await expect(
+    page.getByRole('link', { name: '서버에서 갱신된 전체 목록', exact: true })
+  ).toBeVisible()
+})
+
+test('전체 목록의 이미 방문한 페이지도 다시 클릭하면 최신 목록을 읽는다', async ({ page }) => {
+  await login(page)
+  await page.getByRole('link', { name: '다음 페이지', exact: true }).click()
+  await expect(page.getByRole('link', { name: '검증 게시글 07', exact: true })).toBeVisible()
+  await page.route('**/api/admin/posts*', async (route) => {
+    const response = await route.fetch()
+    const data = await response.json()
+    if (data.page === 1) data.rows[0].title = '첫 페이지 최신 게시글'
+    await route.fulfill({ response, json: data })
+  })
+  await page.getByRole('link', { name: '이전 페이지', exact: true }).click()
+  await expect(page.getByRole('link', { name: '첫 페이지 최신 게시글', exact: true })).toBeVisible()
+})
+
+test('관리자 검색은 클라이언트 준비 전 비활성화하고 준비 후 활성화한다', async ({ page }) => {
+  await login(page)
+  await page.route('**/_next/static/**', (route) => route.abort())
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await expect(page.getByRole('button', { name: '검색', exact: true })).toBeDisabled()
+  await page.unroute('**/_next/static/**')
+  await page.reload()
+  await expect(page.getByRole('button', { name: '검색', exact: true })).toBeEnabled()
 })
